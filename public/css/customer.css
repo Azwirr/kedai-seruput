@@ -25,7 +25,7 @@
   --tint-non-coffee: #d5eee7;
   --tint-food: #fcebb5;
   --tint-snacks: #ddefd8;
-  --display: "Fredoka", "Nunito", "Segoe UI", system-ui, sans-serif;
+  --display: "Baloo 2", "Nunito", "Segoe UI", system-ui, sans-serif;
   --body: "Nunito", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --pop: 0 4px 0 var(--green-dark);
 }
@@ -66,7 +66,7 @@ button { font: inherit; touch-action: manipulation; }
 .wordmark {
   display: inline-block;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 800;
   font-size: clamp(2.6rem, 12vw, 4.6rem);
   line-height: 0.92;
   letter-spacing: -0.01em;
@@ -75,7 +75,13 @@ button { font: inherit; touch-action: manipulation; }
   text-shadow: 0 4px 0 var(--green-dark);
 }
 .wordmark span { color: var(--yellow); }
-.lede { margin: 14px 0 0; max-width: 34ch; color: #e4efe9; font-size: 1.02rem; }
+.lede {
+  margin: 14px 0 0;
+  max-width: 34ch;
+  color: #e4efe9;
+  font-size: 1.02rem;
+  text-shadow: 0 0 3px var(--green), 0 0 8px var(--green), 0 0 14px var(--green); /* keeps it readable over the confetti */
+}
 .sticker {
   display: inline-block;
   margin: 16px 0 0;
@@ -445,7 +451,7 @@ fieldset { border: 0; margin: 0; padding: 0; }
 .ticket .num {
   margin-top: 2px;
   font-family: var(--display);
-  font-weight: 700;
+  font-weight: 800;
   font-size: clamp(4.4rem, 24vw, 6rem);
   line-height: 0.95;
   letter-spacing: -0.01em;
