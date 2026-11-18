@@ -145,6 +145,10 @@ Vercel does not keep files between requests, so the live site keeps its data in 
 4. In the Midtrans dashboard, set the payment notification URL to
    `https://<your-site>/api/payments/midtrans/notification`.
 
+To use the same cluster from this computer, run `npm run db:connect`: it asks for the database user and
+password (hidden), checks the connection and writes `MONGODB_URI` into `.env`, with `MONGODB_DB=kedai_seruput_dev`
+so local testing never touches the live data. Copy that `MONGODB_URI` line into Vercel.
+
 The app stores the menu, the orders and the day's queue counter in three collections (`menu`, `orders`,
 `meta`). Every change runs in a MongoDB transaction, so two customers ordering at the same moment always get
 different queue numbers. To run the MongoDB tests against a database of your own (they create and delete a

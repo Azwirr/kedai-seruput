@@ -4,7 +4,8 @@
   "description": "Kedai Seruput cafe ordering MVP: menu, ordering, queue numbers and QRIS payment",
   "scripts": {
     "test": "node --test",
-    "start": "node --env-file-if-exists=.env server.js"
+    "start": "node --env-file-if-exists=.env server.js",
+    "db:connect": "node scripts/connect-mongodb.mjs"
   },
   "license": "UNLICENSED",
   "type": "module",
