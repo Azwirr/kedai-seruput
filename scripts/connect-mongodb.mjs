@@ -15,24 +15,35 @@ const DEFAULT_HOST = 'kedaiseruput.fjlx3qh.mongodb.net';
 const LOCAL_DB = 'kedai_seruput_dev'; // this computer uses its own database, never the live site's
 
 // One reader for all questions. While a hidden answer is typed, nothing but the final line break is shown.
+// Typed in a terminal: readline shows each question and keeps it on screen while you type. For the
+// password it redraws only the question, never the typed characters. Piped in (tests): answers are
+// read in order.
 const typing = Boolean(process.stdin.isTTY);
 const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: typing });
-rl.setPrompt('');
-let hide = false;
+let mask = null; // the question whose answer is hidden right now
 const show = rl._writeToOutput.bind(rl);
 rl._writeToOutput = (text) => {
-  if (!hide) show(text);
+  if (mask === null) show(text);
+  else if (text.startsWith(mask)) show(mask);
   else if (/[\r\n]/.test(text)) show('\n');
 };
-const answers = rl[Symbol.asyncIterator](); // answers are taken in order, typed or piped
+const piped = typing ? null : rl[Symbol.asyncIterator]();
 
 async function ask(question, { hidden = false, fallback = '' } = {}) {
-  process.stdout.write(question);
-  hide = hidden;
-  const { value, done } = await answers.next();
-  hide = false;
-  if (!typing) process.stdout.write('\n');
-  return (done ? '' : value).trim() || fallback;
+  let answer;
+  if (typing) {
+    answer = await new Promise((resolve) => {
+      mask = hidden ? question : null;
+      rl.question(question, resolve);
+    });
+    mask = null;
+  } else {
+    process.stdout.write(question);
+    const { value, done } = await piped.next();
+    process.stdout.write('\n');
+    answer = done ? '' : value;
+  }
+  return answer.trim() || fallback;
 }
 
 /** Sets KEY=value in .env, replacing an existing line or adding one. Other lines are kept as they are. */
