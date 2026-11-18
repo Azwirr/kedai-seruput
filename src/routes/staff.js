@@ -1,0 +1,69 @@
+// Staff routes (staff or owner login): the order queue, kitchen progress, payments at the cashier,
+// and orders entered by hand for customers at the counter.
+import * as orders from '../orders.js';
+import { STATUS, CASH } from '../orders.js';
+import { DomainError } from '../errors.js';
+import { PAYMENT_METHODS } from '../payment.js';
+
+// How a counter order is paid: cash taken now, pay later at the cashier, or a digital method shown on the staff screen.
+const COUNTER_PAYMENTS = ['cash', 'later'];
+
+export function staffRoutes({ store, service, now }) {
+  return [
+    {
+      method: 'GET',
+      pattern: /^\/api\/staff\/orders$/,
+      area: 'staff',
+      handler: () => ({ orders: service.boardOrders() }),
+    },
+    {
+      // Order entered by staff for a customer at the counter. It joins the same queue as QR orders.
+      method: 'POST',
+      pattern: /^\/api\/staff\/orders$/,
+      area: 'staff',
+      status: 201,
+      handler: async ({ body }) => {
+        const payment = body?.payment ?? 'later';
+        if (!COUNTER_PAYMENTS.includes(payment) && !Object.hasOwn(PAYMENT_METHODS, payment)) {
+          throw new DomainError('Choose how the customer pays: cash now, pay later, or a digital method.', 400);
+        }
+        if (!COUNTER_PAYMENTS.includes(payment)) orders.validatePaymentChoice({ method: payment, bank: body.bank });
+
+        let order = store.update((d) => orders.createOrder(d, body, { now: now(), source: 'counter' }));
+        let paymentError = null;
+        if (payment === 'cash') {
+          order = store.update((d) => {
+            orders.choosePayment(d, order.id, { method: CASH, bank: null, now: now() });
+            return orders.markPaid(d, order.id, { now: now(), method: CASH });
+          });
+        } else if (payment !== 'later') {
+          try {
+            order = await service.choosePayment(order, { method: payment, bank: body.bank });
+          } catch (err) {
+            if (!(err instanceof DomainError)) throw err;
+            // The order is kept; staff can take cash instead or try again.
+            paymentError = err.message;
+          }
+        }
+        return { ...service.view(order), paymentError };
+      },
+    },
+    {
+      // Cashier received the money (cash, or a digital payment checked by hand).
+      method: 'POST',
+      pattern: /^\/api\/staff\/orders\/([\w-]+)\/confirm-payment$/,
+      area: 'staff',
+      handler: ({ params }) => service.view(store.update((d) => orders.markPaid(d, params[0], { now: now(), method: CASH }))),
+    },
+    {
+      method: 'POST',
+      pattern: /^\/api\/staff\/orders\/([\w-]+)\/status$/,
+      area: 'staff',
+      handler: ({ params, body }) => {
+        const status = body?.status;
+        if (!Object.values(STATUS).includes(status)) throw new DomainError('Unknown status.', 400);
+        return service.view(store.update((d) => orders.setStatus(d, params[0], status, { now: now() })));
+      },
+    },
+  ];
+}

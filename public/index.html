@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>Menu · Kedai Seruput</title>
+  <meta name="description" content="Kedai Seruput menu: order from your table and pay by cash or QRIS.">
+  <link rel="stylesheet" href="/css/customer.css">
+  <script type="module" src="/js/customer/menu.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <div>
+        <a class="wordmark" href="/">Kedai Seruput</a>
+        <p class="lede">Coffee, seblak and nasi goreng from Bukit Lama. Order from your phone and follow your number.</p>
+      </div>
+      <div class="stub hidden" id="table-chip"></div>
+    </header>
+
+    <div id="menu-error" class="notice hidden" role="alert"></div>
+    <nav class="tabs" id="tabs" aria-label="Menu categories"></nav>
+    <main class="menu" id="items" aria-live="polite">
+      <p class="empty">Loading the menu…</p>
+    </main>
+    <p class="footer-links"><a href="/queue">See the queue board</a></p>
+  </div>
+
+  <div class="bottom-bar hidden" id="cart-bar">
+    <a class="bar-btn" href="/cart" id="cart-button"></a>
+  </div>
+</body>
+</html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>Your cart · Kedai Seruput</title>
+  <link rel="stylesheet" href="/css/customer.css">
+  <script type="module" src="/js/customer/cart.js"></script>
+</head>
+<body>
+  <div class="page">
+    <header class="topbar">
+      <a class="back" href="/" aria-label="Back to the menu">‹</a>
+      <h1>Your cart</h1>
+      <div class="stub hidden" id="table-chip"></div>
+    </header>
+
+    <div id="cart-error" class="notice hidden" role="alert"></div>
+    <main>
+      <div class="menu" id="lines" aria-live="polite"><p class="empty">Loading…</p></div>
+
+      <form id="checkout" class="hidden" novalidate>
+        <fieldset>
+          <legend class="legend">Eat here or take away?</legend>
+          <div class="choice-row">
+            <label class="option"><input type="radio" name="orderType" value="dine_in"><span class="dot"></span>Eat here</label>
+            <label class="option"><input type="radio" name="orderType" value="take_away"><span class="dot"></span>Take away</label>
+          </div>
+        </fieldset>
+        <div id="table-field">
+          <label for="tableNumber">Table number</label>
+          <input id="tableNumber" name="tableNumber" type="text" inputmode="numeric" maxlength="10" placeholder="The number on your table">
+        </div>
+
+        <label for="note">Notes for the kitchen</label>
+        <textarea id="note" name="note" rows="2" maxlength="140" placeholder="Less sugar, extra spicy…"></textarea>
+
+        <label for="customerName">Your name <span class="muted" style="font-weight:400">(optional)</span></label>
+        <input id="customerName" name="customerName" type="text" maxlength="40" autocomplete="given-name" placeholder="So we can call you">
+
+        <p class="total-row"><span>Total</span><span id="total">Rp 0</span></p>
+        <p id="form-error" class="error" role="alert"></p>
+        <button class="btn block" type="submit" id="place">Place order</button>
+        <p class="muted small" style="margin:12px 0 0">You choose how to pay on the next screen: cash at the cashier or QRIS.</p>
+      </form>
+    </main>
+  </div>
+</body>
+</html>

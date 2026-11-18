@@ -61,9 +61,9 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `STAFF_PIN` | `1234` | PIN for the staff page. **Change it before real use.** |
-| `OWNER_PIN` | `9999` | PIN for the owner page. Must differ from the staff PIN. **Change it before real use.** |
-| `SESSION_SECRET` | random at each start | Signs the login cookies. Set any long random text to keep people signed in across restarts. |
+| `STAFF_PIN` | `1234` | PIN for the staff page. Use **6 or more digits**; with `MIDTRANS_ENV=production` the app refuses to start with a shorter or demo PIN. |
+| `OWNER_PIN` | `9999` | PIN for the owner page. Must differ from the staff PIN. Same 6-digit rule. |
+| `SESSION_SECRET` | random at each start | Signs the login cookies and keeps people signed in across restarts. Must be **32 or more characters**, or it is ignored. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `PAYMENT_PROVIDER` | `simulated` | `midtrans` for real digital payments, `simulated` for the demo |
 | `MIDTRANS_SERVER_KEY` | — | Midtrans **server** key (starts with `SB-Mid-server-` in the sandbox). Required for `midtrans`. |
 | `MIDTRANS_ENV` | `sandbox` | `sandbox` for testing, `production` for real money |
@@ -71,13 +71,26 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 | `PORT` | `3000` | HTTP port |
 | `DATA_FILE` | `data/db.json` | Where orders and the menu are stored (JSON file, created on first run) |
 | `SIMULATED_PAYMENTS` | on | Set to `off` to hide the demo "Simulate payment" button |
+| `TRUST_PROXY` | off | Set to `1` only when a hosting platform or reverse proxy sits in front of the app, so each customer's own address is used for the limits below. Leave it off otherwise. |
 
 ## Logins
 
 - The **PIN decides the role**: the staff PIN signs in as staff, the owner PIN as owner.
 - Signing in sets a signed, HttpOnly, SameSite=Strict cookie that lasts 12 hours or until *Sign out*. Pages don't store the PIN.
-- After **5 wrong PINs** from one address, logins from it are refused for 5 minutes.
+- **Changing either PIN signs everyone out.** Do this if a PIN leaks or a staff member leaves.
+- After **5 wrong PINs** from one address, logins from it are refused for 5 minutes. After **30 wrong PINs from anywhere** in 15 minutes, all PIN sign-ins pause for 15 minutes (people already signed in keep working).
 - PINs are shared by everyone in a role (no personal accounts). Use HTTPS before real use.
+
+## Security
+
+- Every staff and owner API checks the signed-in role on the server; customer pages never link to them.
+- Pages may only run scripts from this server (Content-Security-Policy), cannot be framed, and send HSTS when `PUBLIC_URL` is HTTPS.
+- Changes (POST/PATCH/DELETE) from another website are refused, and request bodies must be JSON.
+- Prices always come from the menu on the server, never from the phone.
+- Abuse limits without login: 30 orders per address per 10 minutes, and 10 digital payment attempts per order per 10 minutes (each one creates a Midtrans charge).
+- Midtrans notifications must carry a valid signature, and the payment status and amount are then read back from Midtrans itself before an order is marked paid (the signature does not cover the status).
+- The Midtrans server key is only sent to `*.midtrans.com`; payment links must be HTTPS (or the GoPay app).
+- `.env` and `data/` are git-ignored: never commit keys, PINs or the order file.
 
 ## Orders at the counter (staff → New order)
 
@@ -123,6 +136,7 @@ src/routes/staff.js      staff API: order queue, kitchen status, confirm payment
 src/routes/owner.js      owner API: overview, sales, inventory, table QR codes
 src/routes/session.js    sign in / sign out
 src/auth.js              PIN check, signed session cookies, wrong-PIN lockout
+src/rate-limit.js        attempt counter for the order and payment limits
 src/order-service.js     order views, starting payments, payment status checks (shared by the routes)
 src/orders.js            order rules: queue numbers, kitchen status, payment choice, paying
 src/overview.js          the owner's store overview
@@ -145,9 +159,9 @@ test/                    order, inventory, sales, login, Midtrans (stubbed) and 
 ## Limits of this MVP
 
 - Storage is a single JSON file: fine for one cafe with one till, not for several branches or heavy traffic.
+  It needs a host with a lasting disk (a VPS, Railway or Render with a volume, a PC in the cafe). Serverless hosts
+  such as Vercel do not keep files, so orders would be lost there.
 - PINs are shared per role, not personal accounts. Serve the app over HTTPS before real use.
 - Stock is checked when an order is placed and taken when it is paid, so two unpaid orders can both claim the last item.
 - A digital payment that arrives after an order was cancelled is logged, not refunded. Refund it in Midtrans.
 - No receipts or tax (PB1) yet.
-#   k e d a i s e r u p u t  
- 

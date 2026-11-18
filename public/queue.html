@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <title>Queue board · Kedai Seruput</title>
+  <link rel="stylesheet" href="/css/customer.css">
+  <script type="module" src="/js/display/queue.js"></script>
+</head>
+<body>
+  <div class="board-page">
+    <header class="board-head">
+      <a class="wordmark" href="/">Kedai Seruput</a>
+      <span class="muted" id="updated"></span>
+    </header>
+    <div id="queue-error" class="notice hidden" role="alert"></div>
+
+    <div class="queue-grid">
+      <section class="queue-col wide" aria-labelledby="ready-title">
+        <h2 id="ready-title"><span class="dot" style="background:var(--yellow)"></span>Ready to pick up</h2>
+        <div class="tiles" id="ready" aria-live="polite"></div>
+      </section>
+      <section class="queue-col" aria-labelledby="prep-title">
+        <h2 id="prep-title"><span class="dot" style="background:var(--orange)"></span>Being prepared</h2>
+        <div class="tiles" id="preparing" aria-live="polite"></div>
+      </section>
+      <section class="queue-col" aria-labelledby="next-title">
+        <h2 id="next-title"><span class="dot" style="background:var(--muted)"></span>Up next <span class="muted small" id="received-count"></span></h2>
+        <div class="tiles" id="received" aria-live="polite"></div>
+      </section>
+    </div>
+  </div>
+</body>
+</html>

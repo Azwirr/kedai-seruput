@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Owner · Kedai Seruput</title>
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <link rel="stylesheet" href="/css/backoffice.css">
+  <script type="module" src="/js/owner/app.js"></script>
+</head>
+<body>
+  <section id="gate" class="gate hidden" aria-labelledby="gate-title">
+    <h1 id="gate-title">Owner sign in</h1>
+    <p class="hint muted small" style="margin:0"></p>
+    <form>
+      <label for="pin">PIN</label>
+      <input id="pin" type="password" inputmode="numeric" autocomplete="current-password" required>
+      <p id="gate-error" class="error" role="alert"></p>
+      <button class="btn block" type="submit" style="margin-top:14px">Sign in</button>
+    </form>
+  </section>
+
+  <div id="app" class="admin hidden">
+    <aside class="sidebar">
+      <a class="brand" href="/owner/overview" data-view="overview">Kedai Seruput</a>
+      <span class="role-tag owner">Owner</span>
+      <nav aria-label="Owner pages">
+        <a class="nav" href="/owner/overview" data-view="overview">Overview</a>
+        <a class="nav" href="/owner/sales" data-view="sales">Sales Report</a>
+        <a class="nav" href="/owner/inventory" data-view="inventory">Inventory</a>
+        <a class="nav" href="/owner/tables" data-view="tables">Table QR codes</a>
+      </nav>
+      <div class="bottom">
+        <a href="/staff">Staff page</a>
+        <a href="/queue" target="_blank" rel="noopener">Queue screen</a>
+        <button type="button" id="sign-out">Sign out</button>
+      </div>
+    </aside>
+    <main class="content">
+      <div id="error" class="notice hidden" role="alert" style="margin-bottom:14px"></div>
+      <div id="view" aria-live="polite"></div>
+    </main>
+  </div>
+</body>
+</html>
