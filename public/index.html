@@ -3,26 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f4d43">
+  <meta name="color-scheme" content="light">
   <title>Menu · Kedai Seruput</title>
   <meta name="description" content="Kedai Seruput menu: order from your table and pay by cash or QRIS.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="/css/customer.css">
   <script type="module" src="/js/customer/menu.js"></script>
 </head>
 <body>
-  <div class="page">
-    <header class="masthead">
+  <header class="hero">
+    <div class="hero-in">
       <div>
-        <a class="wordmark" href="/">Kedai Seruput</a>
+        <div class="brand-row">
+          <a class="wordmark" href="/">Kedai <span>Seruput</span></a>
+          <div class="stub hidden" id="table-chip"></div>
+        </div>
         <p class="lede">Coffee, seblak and nasi goreng from Bukit Lama. Order from your phone and follow your number.</p>
+        <p class="sticker">Order at your table, pay by QRIS</p>
       </div>
-      <div class="stub hidden" id="table-chip"></div>
-    </header>
+      <div class="hero-art" id="hero-art" aria-hidden="true"></div>
+    </div>
+  </header>
 
+  <div class="page">
     <div id="menu-error" class="notice hidden" role="alert"></div>
-    <nav class="tabs" id="tabs" aria-label="Menu categories"></nav>
-    <main class="menu" id="items" aria-live="polite">
+    <nav class="chips-bar" aria-label="Menu categories"><div class="chips" id="chips"></div></nav>
+    <main id="menu" aria-live="polite">
       <p class="empty">Loading the menu…</p>
     </main>
     <p class="footer-links"><a href="/queue">See the queue board</a></p>

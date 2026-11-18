@@ -1,12 +1,14 @@
-// Menu: the customer scans the table QR code (?table=5), picks a category and adds items.
+// Menu: the customer scans the table QR code (?table=5) and adds items from picture cards.
+// All categories are on one page; the chips jump to a category and show where you are.
 import { api, rupiah, esc, readCart, writeCart, currentTable, showConnectionError } from '../common.js';
+import { artSvg, itemPicture } from './art.js';
 
 const MAX_QTY = 20; // same as MAX_QTY_PER_ITEM in src/orders.js
 
-const state = { categories: [], items: [], filter: null, cart: readCart() };
+const state = { categories: [], items: [], cart: readCart() };
 const $ = (s) => document.querySelector(s);
-const tabsEl = $('#tabs');
-const itemsEl = $('#items');
+const chipsEl = $('#chips');
+const menuEl = $('#menu');
 const cartBar = $('#cart-bar');
 const cartButton = $('#cart-button');
 const errorEl = $('#menu-error');
@@ -18,14 +20,18 @@ if (table) {
   stub.setAttribute('aria-label', `Your table: ${table}`);
   stub.classList.remove('hidden');
 }
+$('#hero-art').innerHTML = `<div class="art art-coffee">${artSvg('coffee')}</div><div class="art art-food">${artSvg('food')}</div>`;
 
-function qtyOf(id) {
-  return state.cart.find((l) => l.productId === id)?.qty || 0;
-}
+const qtyOf = (id) => state.cart.find((l) => l.productId === id)?.qty || 0;
+const sectionId = (cat) => `cat-${cat}`;
 
-function renderTabs() {
-  tabsEl.innerHTML = state.categories
-    .map((c) => `<button type="button" class="tab" data-cat="${esc(c.id)}" aria-pressed="${state.filter === c.id}">${esc(c.label)}</button>`)
+function renderChips() {
+  chipsEl.innerHTML = state.categories
+    .filter((c) => state.items.some((i) => i.category === c.id))
+    .map(
+      (c) => `<a class="chip" href="#${esc(sectionId(c.id))}" data-cat="${esc(c.id)}">
+          <span class="ico art-${esc(c.id)}">${artSvg(c.id)}</span>${esc(c.label)}</a>`,
+    )
     .join('');
 }
 
@@ -42,19 +48,35 @@ function action(item) {
     </div>`;
 }
 
-function renderItems() {
-  const items = state.items.filter((i) => i.category === state.filter);
-  itemsEl.innerHTML =
-    items
-      .map(
-        (item) => `<article class="item${item.available ? '' : ' soldout'}">
-          <div class="name">${esc(item.name)}</div>
-          ${item.description ? `<div class="desc">${esc(item.description)}</div>` : ''}
-          <div class="price">${rupiah(item.price)}</div>
-          <div class="action">${action(item)}</div>
-        </article>`,
-      )
-      .join('') || '<p class="empty">Nothing in this category yet.</p>';
+function cardHtml(item) {
+  const qty = qtyOf(item.id);
+  return `<article class="card${item.available ? '' : ' soldout'}" data-id="${esc(item.id)}">
+      <div class="art art-${esc(item.category)}">
+        ${itemPicture(item)}
+        ${qty > 0 ? `<span class="qty-badge" aria-hidden="true">${qty}</span>` : ''}
+        ${item.available ? '' : '<span class="ribbon">Sold out</span>'}
+      </div>
+      <div class="body">
+        <h3 class="name">${esc(item.name)}</h3>
+        ${item.description ? `<p class="desc">${esc(item.description)}</p>` : ''}
+        <div class="foot"><span class="price">${rupiah(item.price)}</span>${action(item)}</div>
+      </div>
+    </article>`;
+}
+
+function renderMenu() {
+  const sections = state.categories
+    .map((c) => {
+      const items = state.items.filter((i) => i.category === c.id);
+      if (items.length === 0) return '';
+      return `<section class="cat" id="${esc(sectionId(c.id))}" data-cat="${esc(c.id)}" aria-labelledby="h-${esc(c.id)}">
+          <h2 id="h-${esc(c.id)}">${esc(c.label)} <span class="count">${items.length} item${items.length === 1 ? '' : 's'}</span></h2>
+          <div class="grid">${items.map(cardHtml).join('')}</div>
+        </section>`;
+    })
+    .join('');
+  menuEl.innerHTML = sections || '<p class="empty">The menu is empty right now.</p>';
+  watchSections();
 }
 
 function renderCartBar() {
@@ -66,28 +88,55 @@ function renderCartBar() {
   cartButton.setAttribute('aria-label', `View cart, ${count} item${count === 1 ? '' : 's'}, ${rupiah(total)}`);
 }
 
-function change(id, delta) {
+// Only the changed card is redrawn, and focus goes back to the matching button, so keyboard
+// and screen reader users don't lose their place.
+function change(id, delta, fromButton) {
   const item = state.items.find((i) => i.id === id);
   if (!item || !item.available) return;
   const next = Math.min(MAX_QTY, qtyOf(id) + delta);
   state.cart = state.cart.filter((l) => l.productId !== id);
   if (next > 0) state.cart.push({ productId: id, qty: next });
   writeCart(state.cart);
-  renderItems();
+
+  const old = menuEl.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+  const hadFocus = fromButton && document.activeElement === fromButton;
+  if (old) {
+    old.outerHTML = cardHtml(item);
+    if (hadFocus) {
+      const card = menuEl.querySelector(`.card[data-id="${CSS.escape(id)}"]`);
+      const same = card.querySelector(`[data-delta="${delta}"]`) || card.querySelector('[data-change]');
+      same?.focus();
+    }
+  }
   renderCartBar();
 }
 
-tabsEl.addEventListener('click', (e) => {
-  const tab = e.target.closest('[data-cat]');
-  if (!tab) return;
-  state.filter = tab.dataset.cat;
-  renderTabs();
-  renderItems();
-});
+// Highlights the chip of the category on screen.
+let observer = null;
+function watchSections() {
+  observer?.disconnect();
+  if (!('IntersectionObserver' in window)) return;
+  observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        for (const chip of chipsEl.querySelectorAll('.chip')) {
+          const on = chip.dataset.cat === entry.target.dataset.cat;
+          chip.setAttribute('aria-current', String(on));
+          // Keep the active chip visible in the chip row without scrolling the page.
+          const outside = chip.offsetLeft < chipsEl.scrollLeft || chip.offsetLeft + chip.offsetWidth > chipsEl.scrollLeft + chipsEl.clientWidth;
+          if (on && outside) chipsEl.scrollTo({ left: chip.offsetLeft - 8 });
+        }
+      }
+    },
+    { rootMargin: '-30% 0px -60% 0px' },
+  );
+  menuEl.querySelectorAll('.cat').forEach((s) => observer.observe(s));
+}
 
-itemsEl.addEventListener('click', (e) => {
+menuEl.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-change]');
-  if (btn) change(btn.dataset.change, Number(btn.dataset.delta));
+  if (btn) change(btn.dataset.change, Number(btn.dataset.delta), btn);
 });
 
 async function load() {
@@ -95,17 +144,16 @@ async function load() {
     const data = await api('/api/menu');
     state.categories = data.categories;
     state.items = data.items;
-    state.filter = state.filter || state.categories[0]?.id;
     const ids = new Set(state.items.map((i) => i.id));
     state.cart = state.cart.filter((l) => ids.has(l.productId));
     writeCart(state.cart);
     errorEl.classList.add('hidden');
-    renderTabs();
-    renderItems();
+    renderChips();
+    renderMenu();
     renderCartBar();
   } catch (err) {
     showConnectionError(errorEl, err);
-    itemsEl.innerHTML = '<p class="empty">The menu could not be loaded. Pull down to try again.</p>';
+    menuEl.innerHTML = '<p class="empty">The menu could not be loaded. Pull down to try again.</p>';
   }
 }
 

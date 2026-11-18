@@ -1,5 +1,6 @@
 // Cart: check the items, say where you eat, and place the order. It goes straight to the staff queue.
 import { api, rupiah, esc, readCart, writeCart, currentTable, showConnectionError } from '../common.js';
+import { itemPicture } from './art.js';
 
 const MAX_QTY = 20;
 const $ = (s) => document.querySelector(s);
@@ -35,16 +36,17 @@ function render() {
   linesEl.innerHTML = cart
     .map((l) => {
       const item = items.get(l.productId);
-      return `<article class="item${item.available ? '' : ' soldout'}">
-          <div class="name">${esc(item.name)}</div>
-          <div class="desc">${rupiah(item.price)} each</div>
-          ${item.available ? `<div class="price">${rupiah(item.price * l.qty)}</div>` : '<div class="soldout-label">Sold out, please remove it</div>'}
-          <div class="action">
-            <div class="stepper" role="group" aria-label="Quantity of ${esc(item.name)}">
-              <button type="button" data-change="${esc(l.productId)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">−</button>
-              <output>${l.qty}</output>
-              <button type="button" data-change="${esc(l.productId)}" data-delta="1" aria-label="Add one ${esc(item.name)}">+</button>
-            </div>
+      return `<article class="line${item.available ? '' : ' soldout'}">
+          <div class="art art-${esc(item.category)}">${itemPicture(item)}</div>
+          <div>
+            <div class="name">${esc(item.name)}</div>
+            <div class="desc">${rupiah(item.price)} each</div>
+            ${item.available ? `<div class="price">${rupiah(item.price * l.qty)}</div>` : '<div class="soldout-label">Sold out, please remove it</div>'}
+          </div>
+          <div class="stepper" role="group" aria-label="Quantity of ${esc(item.name)}">
+            <button type="button" data-change="${esc(l.productId)}" data-delta="-1" aria-label="Remove one ${esc(item.name)}">−</button>
+            <output>${l.qty}</output>
+            <button type="button" data-change="${esc(l.productId)}" data-delta="1" aria-label="Add one ${esc(item.name)}">+</button>
           </div>
         </article>`;
     })

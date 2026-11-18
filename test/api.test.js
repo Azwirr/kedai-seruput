@@ -394,3 +394,21 @@ test('orders and payment attempts are rate limited; behind a proxy each customer
     fs.rmSync(limited.dir, { recursive: true, force: true });
   }
 });
+
+test('a photo named after a menu item replaces its illustration', async () => {
+  const photos = fs.mkdtempSync(path.join(os.tmpdir(), 'ks-photos-'));
+  fs.writeFileSync(path.join(photos, 'americano.jpg'), 'x');
+  fs.writeFileSync(path.join(photos, 'notes.txt'), 'x');
+  fs.writeFileSync(path.join(photos, 'bad name.png'), 'x');
+  const withPhotos = await start({ photoDir: photos });
+  try {
+    const { json } = await callAt(withPhotos.base, 'GET', '/api/menu');
+    assert.equal(json.items.find((i) => i.id === 'americano').image, '/img/menu/americano.jpg');
+    assert.equal(json.items.find((i) => i.id === 'cappuccino').image, null);
+    assert.ok(json.items.every((i) => i.image === null || /^\/img\/menu\/[\w-]+\.(jpe?g|png|webp)$/.test(i.image)));
+  } finally {
+    await new Promise((resolve) => withPhotos.server.close(resolve));
+    fs.rmSync(withPhotos.dir, { recursive: true, force: true });
+    fs.rmSync(photos, { recursive: true, force: true });
+  }
+});

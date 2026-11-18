@@ -3,25 +3,30 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f4d43">
+  <meta name="color-scheme" content="light">
   <title>Your cart · Kedai Seruput</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="/css/customer.css">
   <script type="module" src="/js/customer/cart.js"></script>
 </head>
 <body>
-  <div class="page">
-    <header class="topbar">
+  <header class="appbar">
+    <div class="hero-in">
       <a class="back" href="/" aria-label="Back to the menu">‹</a>
       <h1>Your cart</h1>
       <div class="stub hidden" id="table-chip"></div>
-    </header>
+    </div>
+  </header>
 
+  <div class="page narrow">
     <div id="cart-error" class="notice hidden" role="alert"></div>
     <main>
-      <div class="menu" id="lines" aria-live="polite"><p class="empty">Loading…</p></div>
+      <div class="box" id="lines" aria-live="polite"><p class="empty">Loading…</p></div>
 
-      <form id="checkout" class="hidden" novalidate>
+      <form id="checkout" class="box pad hidden" novalidate>
         <fieldset>
           <legend class="legend">Eat here or take away?</legend>
           <div class="choice-row">

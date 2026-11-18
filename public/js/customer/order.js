@@ -35,14 +35,14 @@ function ticketHtml(o) {
   const where = o.orderType === 'dine_in' ? `Table ${esc(o.tableNumber)}, eating here` : 'Take away';
   const paid = o.payment.status === 'paid';
   const landing = paid && wasPaid === false;
-  return `<section class="ticket" aria-label="Your order number ${esc(o.queueNumber)}">
+  return `<div class="ticket-wrap"><section class="ticket" aria-label="Your order number ${esc(o.queueNumber)}">
       <div class="main">
         <div class="where">${where}${o.customerName ? ` for ${esc(o.customerName)}` : ''}</div>
         <div class="num">${esc(o.queueNumber)}</div>
       </div>
       <div class="tear">${tearText(o)}</div>
       ${paid ? `<div class="stamp${landing ? ' landing' : ''}" role="img" aria-label="Paid">PAID</div>` : ''}
-    </section>`;
+    </section></div>`;
 }
 
 function trackHtml(o) {

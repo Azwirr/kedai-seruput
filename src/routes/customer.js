@@ -7,17 +7,20 @@ import { CATEGORIES } from '../menu.js';
 import { PAYMENT_METHODS, BANKS } from '../payment.js';
 import { publicMenuItem } from '../inventory.js';
 
-export function customerRoutes({ store, service, paymentProvider, simulatedPayments, now, limiters }) {
+export function customerRoutes({ store, service, paymentProvider, simulatedPayments, now, limiters, menuPhotos }) {
   return [
     {
       method: 'GET',
       pattern: /^\/api\/menu$/,
-      handler: () => ({
-        categories: CATEGORIES,
-        items: store.get().menu.map(publicMenuItem),
-        paymentMethods: PAYMENT_METHODS,
-        banks: BANKS,
-      }),
+      handler: async () => {
+        const photos = await menuPhotos();
+        return {
+          categories: CATEGORIES,
+          items: store.get().menu.map((m) => ({ ...publicMenuItem(m), image: photos.get(m.id) ?? null })),
+          paymentMethods: PAYMENT_METHODS,
+          banks: BANKS,
+        };
+      },
     },
     {
       method: 'POST',

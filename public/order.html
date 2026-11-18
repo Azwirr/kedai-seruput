@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#000000">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#1f4d43">
+  <meta name="color-scheme" content="light">
   <title>Your order · Kedai Seruput</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;700;800&display=swap">
   <link rel="stylesheet" href="/css/customer.css">
   <script type="module" src="/js/customer/order.js"></script>
 </head>
 <body>
-  <div class="page" style="padding-bottom:48px">
-    <header class="topbar">
+  <header class="appbar">
+    <div class="hero-in">
       <a class="back" href="/" aria-label="Back to the menu">‹</a>
       <h1>Your order</h1>
-    </header>
+    </div>
+  </header>
+  <div class="page narrow" style="padding-bottom:48px">
     <div id="order-error" class="notice hidden" role="alert"></div>
     <main id="order" aria-live="polite"><p class="empty">Loading your order…</p></main>
   </div>

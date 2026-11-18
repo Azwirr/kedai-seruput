@@ -38,14 +38,18 @@ const MIME = {
   '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
   '.ico': 'image/x-icon',
 };
-// Pages only load scripts and styles from this server. Images may be data: URLs (QR codes).
-// Inline style attributes are allowed; inline scripts are not.
+// Pages only load scripts and styles from this server (plus the Google Fonts stylesheet and font files).
+// Images may be data: URLs (QR codes). Inline style attributes are allowed; inline scripts are not.
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'",
+  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+  "font-src 'self' https://fonts.gstatic.com",
   "img-src 'self' data:",
   "connect-src 'self'",
   "object-src 'none'",
@@ -86,6 +90,7 @@ export function createApp({
   publicUrl = null,
   trustProxy = false,
   limits = {},
+  photoDir = path.join(PUBLIC_DIR, 'img', 'menu'),
   clock = () => new Date(),
 }) {
   const store = createStore(dataFile);
@@ -97,7 +102,7 @@ export function createApp({
   const limiters = Object.fromEntries(
     Object.entries({ ...DEFAULT_LIMITS, ...limits }).map(([name, opts]) => [name, createRateLimiter(opts)]),
   );
-  const deps = { store, service, auth, paymentProvider, simulatedPayments, now, limiters };
+  const deps = { store, service, auth, paymentProvider, simulatedPayments, now, limiters, menuPhotos: () => menuPhotos(photoDir) };
   const headers = https ? { ...SECURITY_HEADERS, 'strict-transport-security': 'max-age=15552000' } : SECURITY_HEADERS;
   const routes = [...sessionRoutes(deps), ...customerRoutes(deps), ...staffRoutes(deps), ...ownerRoutes(deps)];
 
@@ -152,6 +157,25 @@ export function createApp({
 function sendJson(res, status, body) {
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' });
   res.end(JSON.stringify(body));
+}
+
+/**
+ * Menu photos the owner dropped into public/img/menu, named after the item id (americano.jpg).
+ * Returns Map(item id -> URL). A missing folder simply means no photos.
+ */
+async function menuPhotos(dir) {
+  let files = [];
+  try {
+    files = await fs.readdir(dir);
+  } catch {
+    return new Map();
+  }
+  const photos = new Map();
+  for (const file of files.sort()) {
+    const m = file.match(/^([\w-]+)\.(jpe?g|png|webp)$/i);
+    if (m && !photos.has(m[1])) photos.set(m[1], `/img/menu/${file}`);
+  }
+  return photos;
 }
 
 /** True when the request has no Origin header (server-to-server calls such as Midtrans) or comes from this site. */

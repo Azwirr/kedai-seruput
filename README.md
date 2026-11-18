@@ -126,6 +126,12 @@ Digital payment goes through Midtrans (`src/midtrans.js`), or through the demo p
 - At 10 or fewer an item shows *Low stock* (also on the owner overview). At 0 it is *Out of stock* and shows as sold out.
 - The Sales Report shows today, this week (Monday to Sunday) or this month from paid orders, in Jakarta time.
 
+## Menu photos
+
+Each menu card shows a drawn illustration until you add a photo. Put the photo in `public/img/menu/`, named
+after the item's id, for example `public/img/menu/americano.jpg`. The sample menu's ids are in `src/menu.js`
+(e.g. `kopi-tubruk`); items the owner adds get their name in lowercase with dashes (Es Kopi Pandan → `es-kopi-pandan`). JPG, PNG and WebP work; square-ish photos (5:4) look best. No restart needed.
+
 ## Project layout
 
 ```
