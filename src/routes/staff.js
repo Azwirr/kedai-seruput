@@ -14,7 +14,7 @@ export function staffRoutes({ store, service, now }) {
       method: 'GET',
       pattern: /^\/api\/staff\/orders$/,
       area: 'staff',
-      handler: () => ({ orders: service.boardOrders() }),
+      handler: async () => ({ orders: await service.boardOrders() }),
     },
     {
       // Order entered by staff for a customer at the counter. It joins the same queue as QR orders.
@@ -29,10 +29,10 @@ export function staffRoutes({ store, service, now }) {
         }
         if (!COUNTER_PAYMENTS.includes(payment)) orders.validatePaymentChoice({ method: payment, bank: body.bank });
 
-        let order = store.update((d) => orders.createOrder(d, body, { now: now(), source: 'counter' }));
+        let order = await store.update(null, (d) => orders.createOrder(d, body, { now: now(), source: 'counter' }));
         let paymentError = null;
         if (payment === 'cash') {
-          order = store.update((d) => {
+          order = await service.updateOrder(order.id, (d) => {
             orders.choosePayment(d, order.id, { method: CASH, bank: null, now: now() });
             return orders.markPaid(d, order.id, { now: now(), method: CASH });
           });
@@ -45,7 +45,7 @@ export function staffRoutes({ store, service, now }) {
             paymentError = err.message;
           }
         }
-        return { ...service.view(order), paymentError };
+        return { ...(await service.view(order)), paymentError };
       },
     },
     {
@@ -53,16 +53,17 @@ export function staffRoutes({ store, service, now }) {
       method: 'POST',
       pattern: /^\/api\/staff\/orders\/([\w-]+)\/confirm-payment$/,
       area: 'staff',
-      handler: ({ params }) => service.view(store.update((d) => orders.markPaid(d, params[0], { now: now(), method: CASH }))),
+      handler: async ({ params }) =>
+        service.view(await service.updateOrder(params[0], (d) => orders.markPaid(d, params[0], { now: now(), method: CASH }))),
     },
     {
       method: 'POST',
       pattern: /^\/api\/staff\/orders\/([\w-]+)\/status$/,
       area: 'staff',
-      handler: ({ params, body }) => {
+      handler: async ({ params, body }) => {
         const status = body?.status;
         if (!Object.values(STATUS).includes(status)) throw new DomainError('Unknown status.', 400);
-        return service.view(store.update((d) => orders.setStatus(d, params[0], status, { now: now() })));
+        return service.view(await service.updateOrder(params[0], (d) => orders.setStatus(d, params[0], status, { now: now() })));
       },
     },
   ];

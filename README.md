@@ -69,7 +69,9 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 | `MIDTRANS_ENV` | `sandbox` | `sandbox` for testing, `production` for real money |
 | `PUBLIC_URL` | address the owner page was opened on | Address printed in the table QR codes, e.g. `https://kedai-seruput.example`. Phones cannot open `localhost`. When it starts with `https:`, login cookies are marked Secure. |
 | `PORT` | `3000` | HTTP port |
-| `DATA_FILE` | `data/db.json` | Where orders and the menu are stored (JSON file, created on first run) |
+| `MONGODB_URI` | not set | MongoDB connection string. When set, orders and the menu are kept in MongoDB instead of a file. **Required on Vercel.** |
+| `MONGODB_DB` | `kedai_seruput` | Database name inside MongoDB. Use another name (e.g. `kedai_seruput_dev`) to test without touching the live data. |
+| `DATA_FILE` | `data/db.json` | Without `MONGODB_URI`: the JSON file where orders and the menu are stored (created on first run) |
 | `SIMULATED_PAYMENTS` | on | Set to `off` to hide the demo "Simulate payment" button |
 | `TRUST_PROXY` | off | Set to `1` only when a hosting platform or reverse proxy sits in front of the app, so each customer's own address is used for the limits below. Leave it off otherwise. |
 
@@ -126,6 +128,28 @@ Digital payment goes through Midtrans (`src/midtrans.js`), or through the demo p
 - At 10 or fewer an item shows *Low stock* (also on the owner overview). At 0 it is *Out of stock* and shows as sold out.
 - The Sales Report shows today, this week (Monday to Sunday) or this month from paid orders, in Jakarta time.
 
+## Hosting on Vercel with MongoDB
+
+Vercel does not keep files between requests, so the live site keeps its data in MongoDB.
+
+1. **Create the database.** In the Vercel dashboard open your project, then *Storage*, then *MongoDB Atlas*, and
+   follow the steps (the free M0 cluster is enough). Vercel adds `MONGODB_URI` to the project for you.
+   You can also create a free cluster on mongodb.com yourself: then add `MONGODB_URI` under
+   *Settings, Environment Variables*, and in Atlas allow access from anywhere (0.0.0.0/0), because Vercel's
+   addresses change.
+2. **Add the other settings** in *Settings, Environment Variables*: `STAFF_PIN`, `OWNER_PIN` (6+ digits),
+   `SESSION_SECRET` (32+ characters), `PAYMENT_PROVIDER`, `MIDTRANS_SERVER_KEY`, `MIDTRANS_ENV`,
+   `PUBLIC_URL` (your site's address) and `TRUST_PROXY=1`.
+3. **Redeploy** (Deployments, the latest one, *Redeploy*). On the first request the app fills an empty database
+   with the sample menu; edit it on the owner's Inventory page.
+4. In the Midtrans dashboard, set the payment notification URL to
+   `https://<your-site>/api/payments/midtrans/notification`.
+
+The app stores the menu, the orders and the day's queue counter in three collections (`menu`, `orders`,
+`meta`). Every change runs in a MongoDB transaction, so two customers ordering at the same moment always get
+different queue numbers. To run the MongoDB tests against a database of your own (they create and delete a
+throwaway database): `MONGODB_TEST_URI=<connection string> npm test`.
+
 ## Menu photos
 
 Each menu card shows a drawn illustration until you add a photo. Put the photo in `public/img/menu/`, named
@@ -151,7 +175,9 @@ src/sales.js             sales report by period
 src/tables.js            table QR codes
 src/midtrans.js          Midtrans client: Core API, Snap, Get Status, signature check
 src/payment.js           digital payment methods, banks, and the demo provider
-src/store.js             JSON file storage (atomic writes) and upgrade of older data files
+src/store.js             the store interface and the JSON file store (atomic writes, upgrade of older files)
+src/mongo-store.js       the MongoDB store (Vercel): collections, transactions, first-run sample menu
+src/scope.js             which orders each request loads, and what an update changed (shared by both stores)
 src/menu.js              sample menu (placeholder prices and stock)
 public/index.html, cart.html, order.html   customer pages  → public/js/customer/
 public/queue.html                          cafe screen     → public/js/display/
@@ -164,9 +190,8 @@ test/                    order, inventory, sales, login, Midtrans (stubbed) and 
 
 ## Limits of this MVP
 
-- Storage is a single JSON file: fine for one cafe with one till, not for several branches or heavy traffic.
-  It needs a host with a lasting disk (a VPS, Railway or Render with a volume, a PC in the cafe). Serverless hosts
-  such as Vercel do not keep files, so orders would be lost there.
+- Without MongoDB the data is a single JSON file: fine for one cafe on one machine with a lasting disk, but not on
+  Vercel or other serverless hosts, which do not keep files. Set `MONGODB_URI` there.
 - PINs are shared per role, not personal accounts. Serve the app over HTTPS before real use.
 - Stock is checked when an order is placed and taken when it is paid, so two unpaid orders can both claim the last item.
 - A digital payment that arrives after an order was cancelled is logged, not refunded. Refund it in Midtrans.

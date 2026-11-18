@@ -4,6 +4,8 @@ import { inventoryView, addMenuItem, updateMenuItem, removeMenuItem } from '../i
 import { salesReport } from '../sales.js';
 import { tableQrCodes } from '../tables.js';
 import { storeOverview } from '../overview.js';
+import { periodDays } from '../sales.js';
+import { jakartaDay, jakartaDayStart } from '../time.js';
 
 export function ownerRoutes({ store, now }) {
   return [
@@ -11,38 +13,46 @@ export function ownerRoutes({ store, now }) {
       method: 'GET',
       pattern: /^\/api\/owner\/overview$/,
       area: 'owner',
-      handler: () => storeOverview(store.get(), now()),
+      handler: async () => {
+        // Today's orders, anything still open, and anything paid today (it may have been placed yesterday).
+        const start = jakartaDayStart(jakartaDay(now()));
+        return storeOverview(await store.read([{ active: true }, { createdSince: start }, { paidSince: start }]), now());
+      },
     },
     {
       method: 'GET',
       pattern: /^\/api\/owner\/sales$/,
       area: 'owner',
-      handler: ({ query }) => salesReport(store.get(), { period: query.get('period') || 'week', now: now() }),
+      handler: async ({ query }) => {
+        const period = query.get('period') || 'week';
+        const [firstDay] = periodDays(period, now()); // also rejects an unknown period
+        return salesReport(await store.read({ paidSince: jakartaDayStart(firstDay) }), { period, now: now() });
+      },
     },
     {
       method: 'GET',
       pattern: /^\/api\/owner\/inventory$/,
       area: 'owner',
-      handler: () => ({ categories: CATEGORIES, ...inventoryView(store.get().menu) }),
+      handler: async () => ({ categories: CATEGORIES, ...inventoryView((await store.read()).menu) }),
     },
     {
       method: 'POST',
       pattern: /^\/api\/owner\/menu$/,
       area: 'owner',
       status: 201,
-      handler: ({ body }) => store.update((d) => addMenuItem(d, body)),
+      handler: ({ body }) => store.update(null, (d) => addMenuItem(d, body)),
     },
     {
       method: 'PATCH',
       pattern: /^\/api\/owner\/menu\/([\w-]+)$/,
       area: 'owner',
-      handler: ({ params, body }) => store.update((d) => updateMenuItem(d, params[0], body)),
+      handler: ({ params, body }) => store.update(null, (d) => updateMenuItem(d, params[0], body)),
     },
     {
       method: 'DELETE',
       pattern: /^\/api\/owner\/menu\/([\w-]+)$/,
       area: 'owner',
-      handler: ({ params }) => store.update((d) => removeMenuItem(d, params[0])),
+      handler: ({ params }) => store.update(null, (d) => removeMenuItem(d, params[0])),
     },
     {
       method: 'GET',

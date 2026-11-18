@@ -4,7 +4,7 @@ import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createStore } from './store.js';
+import { createFileStore } from './store.js';
 import { createAuth } from './auth.js';
 import { createRateLimiter } from './rate-limit.js';
 import { DomainError } from './errors.js';
@@ -75,7 +75,7 @@ const DEFAULT_LIMITS = {
 
 /**
  * Builds the HTTP server.
- * dataFile: JSON store path. pins: { staff, owner } (must differ). sessionSecret: signs login cookies
+ * store: where data lives (MongoDB store, or by default a JSON file at dataFile). pins: { staff, owner } (must differ). sessionSecret: signs login cookies
  * (random if left out, so everyone signs in again after a restart). paymentProvider: simulated or Midtrans.
  * publicUrl: address printed in the table QR codes (defaults to the address the owner page was opened on).
  * trustProxy: set when a reverse proxy (hosting platform, nginx, tunnel) sits in front, so the customer's
@@ -83,6 +83,7 @@ const DEFAULT_LIMITS = {
  */
 export function createApp({
   dataFile,
+  store: givenStore = null,
   pins,
   sessionSecret,
   simulatedPayments = true,
@@ -93,7 +94,7 @@ export function createApp({
   photoDir = path.join(PUBLIC_DIR, 'img', 'menu'),
   clock = () => new Date(),
 }) {
-  const store = createStore(dataFile);
+  const store = givenStore ?? createFileStore(dataFile);
   const now = () => clock();
   const https = Boolean(publicUrl?.startsWith('https:'));
   const publicHost = publicUrl ? new URL(publicUrl).host : null;

@@ -3,7 +3,7 @@
 import * as orders from './orders.js';
 import { STATUS, ACTIVE_STATUSES, CASH } from './orders.js';
 import { DomainError } from './errors.js';
-import { jakartaDay } from './time.js';
+import { jakartaDay, jakartaDayStart } from './time.js';
 
 // Pages poll every few seconds; this stops many open pages from calling the provider for the same order.
 const STATUS_CHECK_INTERVAL_MS = 3000;
@@ -41,32 +41,39 @@ export function createOrderService({ store, paymentProvider, simulatedPayments, 
     };
   }
 
-  const view = (order) => viewOrder(store.get(), order);
+  /** One order as the pages see it. Loads that day's queue to count the orders ahead of it. */
+  async function view(order) {
+    const data = await store.read([{ queueDay: order.queueDay }, { ids: [order.id] }]);
+    return viewOrder(data, order);
+  }
 
-  function findOrder(id) {
-    const order = store.get().orders.find((o) => o.id === id);
-    if (!order) throw new DomainError('Order not found.', 404);
-    return order;
+  async function findOrder(id) {
+    const { orders: found } = await store.read({ ids: [String(id)] });
+    if (!found[0]) throw new DomainError('Order not found.', 404);
+    return found[0];
   }
 
   /** Active orders plus everything placed today, for the staff board. */
-  function boardOrders() {
-    const data = store.get();
+  async function boardOrders() {
     const day = jakartaDay(now());
+    const data = await store.read([{ active: true }, { createdSince: jakartaDayStart(day) }]);
     return data.orders
       .filter((o) => ACTIVE_STATUSES.includes(o.status) || jakartaDay(new Date(o.createdAt)) === day)
       .map((o) => viewOrder(data, o));
   }
 
+  /** Changes one order (and the menu stock, when it gets paid). */
+  const updateOrder = (orderId, fn) => store.update({ ids: [orderId] }, fn);
+
   // Applies a provider outcome. A payment that arrives for a cancelled order is logged, not thrown,
   // so the provider stops retrying; the cashier must refund it.
-  function applyPaymentStatus(orderId, status) {
+  async function applyPaymentStatus(orderId, status) {
     try {
-      return store.update((d) => orders.applyPaymentStatus(d, orderId, status, { now: now() }));
+      return await updateOrder(orderId, (d) => orders.applyPaymentStatus(d, orderId, status, { now: now() }));
     } catch (err) {
       if (err instanceof DomainError && err.status === 409) {
         console.warn(`Payment reported as ${status} for order ${orderId}, but the order is closed: ${err.message}`);
-        return store.get().orders.find((o) => o.id === orderId);
+        return findOrder(orderId);
       }
       throw err;
     }
@@ -92,10 +99,10 @@ export function createOrderService({ store, paymentProvider, simulatedPayments, 
             console.warn(`Payment ${ref} for order ${order.queueNumber} is for ${grossAmount}, not ${order.total}. Not marked paid.`);
             continue;
           }
-          return applyPaymentStatus(order.id, 'paid');
+          return await applyPaymentStatus(order.id, 'paid');
         }
         if (ref === p.reference && p.display && p.method !== CASH && status !== 'pending') {
-          return applyPaymentStatus(order.id, status);
+          return await applyPaymentStatus(order.id, status);
         }
       }
       return order;
@@ -126,10 +133,10 @@ export function createOrderService({ store, paymentProvider, simulatedPayments, 
         throw new DomainError('Payment could not be started right now. Please try again or pay at the cashier.', 502);
       }
     }
-    const updated = store.update((d) => orders.choosePayment(d, order.id, { ...choice, charge, now: now() }));
+    const updated = await updateOrder(order.id, (d) => orders.choosePayment(d, order.id, { ...choice, charge, now: now() }));
     lastStatusCheck.delete(order.id);
     return updated;
   }
 
-  return { viewOrder, view, findOrder, boardOrders, applyPaymentStatus, syncPayment, choosePayment };
+  return { viewOrder, view, findOrder, boardOrders, updateOrder, applyPaymentStatus, syncPayment, choosePayment };
 }

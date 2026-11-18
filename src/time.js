@@ -10,3 +10,8 @@ const dayFormatter = new Intl.DateTimeFormat('en-CA', {
 export function jakartaDay(date = new Date()) {
   return dayFormatter.format(date);
 }
+
+/** When a Jakarta business day (YYYY-MM-DD) starts, as an ISO time like the ones stored on orders. WIB has no DST. */
+export function jakartaDayStart(day) {
+  return new Date(`${day}T00:00:00+07:00`).toISOString();
+}

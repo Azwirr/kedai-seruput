@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './src/app.js';
 import { createSimulatedProvider } from './src/payment.js';
 import { createMidtransProvider } from './src/midtrans.js';
+import { createFileStore } from './src/store.js';
+import { createMongoStore } from './src/mongo-store.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
@@ -67,8 +69,17 @@ if (providerName === 'midtrans') {
   throw new Error(`Unknown PAYMENT_PROVIDER "${providerName}". Use "midtrans" or "simulated".`);
 }
 
+// Where orders and the menu are kept: MongoDB when MONGODB_URI is set (needed on Vercel, where files do
+// not last), otherwise a JSON file on this computer.
+const mongoUri = (process.env.MONGODB_URI || '').trim();
+const dataFile = process.env.DATA_FILE || path.join(here, 'data', 'db.json');
+const store = mongoUri
+  ? createMongoStore({ uri: mongoUri, dbName: process.env.MONGODB_DB || 'kedai_seruput' })
+  : createFileStore(dataFile);
+console.log(mongoUri ? `Data: MongoDB, database ${process.env.MONGODB_DB || 'kedai_seruput'}` : `Data: file ${dataFile}`);
+
 const app = createApp({
-  dataFile: process.env.DATA_FILE || path.join(here, 'data', 'db.json'),
+  store,
   pins,
   // Optional: keeps staff signed in across restarts. Without it, everyone signs in again after a restart.
   sessionSecret,

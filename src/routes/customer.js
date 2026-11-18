@@ -6,6 +6,7 @@ import { DomainError } from '../errors.js';
 import { CATEGORIES } from '../menu.js';
 import { PAYMENT_METHODS, BANKS } from '../payment.js';
 import { publicMenuItem } from '../inventory.js';
+import { jakartaDay } from '../time.js';
 
 export function customerRoutes({ store, service, paymentProvider, simulatedPayments, now, limiters, menuPhotos }) {
   return [
@@ -13,10 +14,10 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
       method: 'GET',
       pattern: /^\/api\/menu$/,
       handler: async () => {
-        const photos = await menuPhotos();
+        const [photos, { menu }] = await Promise.all([menuPhotos(), store.read()]);
         return {
           categories: CATEGORIES,
-          items: store.get().menu.map((m) => ({ ...publicMenuItem(m), image: photos.get(m.id) ?? null })),
+          items: menu.map((m) => ({ ...publicMenuItem(m), image: photos.get(m.id) ?? null })),
           paymentMethods: PAYMENT_METHODS,
           banks: BANKS,
         };
@@ -26,24 +27,24 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
       method: 'POST',
       pattern: /^\/api\/orders$/,
       status: 201,
-      handler: ({ body, address }) => {
+      handler: async ({ body, address }) => {
         if (!limiters.ordersPerAddress.take(address)) {
           throw new DomainError('Too many orders from this connection. Please wait a few minutes, or order at the counter.', 429);
         }
-        return service.view(store.update((d) => orders.createOrder(d, body, { now: now(), source: 'qr' })));
+        return service.view(await store.update(null, (d) => orders.createOrder(d, body, { now: now(), source: 'qr' })));
       },
     },
     {
       method: 'GET',
       pattern: /^\/api\/orders\/([\w-]+)$/,
-      handler: async ({ params }) => service.view(await service.syncPayment(service.findOrder(params[0]))),
+      handler: async ({ params }) => service.view(await service.syncPayment(await service.findOrder(params[0]))),
     },
     {
       // Cash at the cashier, or a digital method (charged at the payment provider here).
       method: 'POST',
       pattern: /^\/api\/orders\/([\w-]+)\/payment$/,
       handler: async ({ params, body }) => {
-        const order = service.findOrder(params[0]);
+        const order = await service.findOrder(params[0]);
         // Each digital choice creates a charge at Midtrans, so switching back and forth is capped.
         if (body?.method !== CASH && !limiters.paymentStartsPerOrder.take(order.id)) {
           throw new DomainError('Too many payment attempts for this order. Wait a few minutes, or pay at the cashier.', 429);
@@ -55,15 +56,15 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
       // Demo only: the "simulate payment" button for a digital method.
       method: 'POST',
       pattern: /^\/api\/orders\/([\w-]+)\/pay$/,
-      handler: ({ params }) => {
+      handler: async ({ params }) => {
         if (!simulatedPayments || !paymentProvider.isSimulated) {
           throw new DomainError('Online payment is confirmed by the payment provider, not from this page.', 403);
         }
-        const order = service.findOrder(params[0]);
+        const order = await service.findOrder(params[0]);
         if (order.payment.status !== 'paid' && (!order.payment.method || order.payment.method === CASH)) {
           throw new DomainError('Choose a digital payment method first. Cash is confirmed by the cashier.', 409);
         }
-        return service.view(store.update((d) => orders.markPaid(d, order.id, { now: now() })));
+        return service.view(await service.updateOrder(order.id, (d) => orders.markPaid(d, order.id, { now: now() })));
       },
     },
     {
@@ -74,7 +75,9 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
         if (!paymentProvider.verifyNotification) throw new DomainError('Not found.', 404);
         if (!paymentProvider.verifyNotification(body)) throw new DomainError('Invalid signature.', 403);
         const ref = body?.order_id;
-        const order = store.get().orders.find((o) => o.payment.reference === ref || o.payment.references?.includes(ref));
+        if (typeof ref !== 'string') return { received: true, matched: false };
+        const { orders: found } = await store.read({ reference: ref });
+        const order = found[0];
         if (!order) return { received: true, matched: false };
         if (paymentProvider.mapStatus(body.transaction_status) === 'paid' && Number(body.gross_amount) !== order.total) {
           throw new DomainError('Amount does not match the order.', 400);
@@ -87,7 +90,7 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
           throw new DomainError('Amount does not match the order.', 400);
         }
         // An earlier charge the customer moved away from only matters if it got paid.
-        if (status === 'paid' || ref === order.payment.reference) service.applyPaymentStatus(order.id, status);
+        if (status === 'paid' || ref === order.payment.reference) await service.applyPaymentStatus(order.id, status);
         return { received: true, matched: true };
       },
     },
@@ -95,7 +98,7 @@ export function customerRoutes({ store, service, paymentProvider, simulatedPayme
       // Queue numbers only, for the screen in the cafe and the customer's own order page.
       method: 'GET',
       pattern: /^\/api\/queue$/,
-      handler: () => orders.queueBoard(store.get(), now()),
+      handler: async () => orders.queueBoard(await store.read({ queueDay: jakartaDay(now()) }), now()),
     },
   ];
 }
