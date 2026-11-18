@@ -66,18 +66,6 @@ export const PAYMENT_LABEL = {
 };
 export const BANK_LABEL = { bca: 'BCA', mandiri: 'Mandiri', bri: 'BRI', bni: 'BNI' };
 
-// White line icons for the menu, one per category (drawn on the teal circle).
-const ICON_PATHS = {
-  coffee: '<path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.5 1 2.5M12 3.5c0 1 1 1.5 1 2.5"/>',
-  'non-coffee': '<path d="M6 7h12l-1.5 13h-9z"/><path d="M13.5 7l2-4.5"/><path d="M6.7 12h10.6"/>',
-  food: '<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7.5c0-1 1-1.5 1-2.5M12 7.5c0-1 1-1.5 1-2.5M16 7.5c0-1 1-1.5 1-2.5"/>',
-  snacks: '<circle cx="12" cy="12" r="8.5"/><circle cx="9" cy="10" r="0.9"/><circle cx="14" cy="8.8" r="0.9"/><circle cx="15" cy="14" r="0.9"/><circle cx="10.2" cy="15" r="0.9"/>',
-};
-export function categoryIcon(category) {
-  const paths = ICON_PATHS[category] || ICON_PATHS.snacks;
-  return `<svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
-}
-
 // ---- Things remembered on this phone (browser storage can be blocked, so every access is guarded) ----
 function load(key, fallback) {
   try {

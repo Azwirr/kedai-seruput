@@ -1,5 +1,6 @@
 // Staff page (/staff): the live order queue, and orders entered by hand for customers at the counter.
-import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, categoryIcon, showConnectionError } from '../common.js';
+import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, showConnectionError } from '../common.js';
+import { artSvg } from '../customer/art.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
 
 const VIEWS = { orders: 'Order queue', new: 'New order' };
@@ -84,7 +85,7 @@ function ticket(o) {
       <div class="row">
         <span class="badge ${paid ? 'paid' : 'unpaid'}">${paid ? 'Paid' : 'Unpaid'}</span>
         <span class="meta">${esc(paymentNote(o))}</span>
-        <strong style="margin-left:auto;color:var(--yellow);font-family:var(--serif)">${rupiah(o.total)}</strong>
+        <strong class="total" style="margin-left:auto">${rupiah(o.total)}</strong>
       </div>
       <div class="actions">${actions.join('')}</div>
     </article>`;
@@ -142,7 +143,7 @@ function renderTiles() {
     .filter((i) => i.category === state.category)
     .map(
       (i) => `<button type="button" class="tile-item" data-add="${esc(i.id)}" ${i.available ? '' : 'disabled'}>
-          <span class="icon">${categoryIcon(i.category)}</span>
+          <span class="icon art-${esc(i.category)}">${artSvg(i.category, i.name)}</span>
           <span class="name">${esc(i.name)}</span>
           <span class="price">${i.available ? rupiah(i.price) : 'Sold out'}</span>
         </button>`,

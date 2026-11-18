@@ -63,7 +63,7 @@ async function loadOverview() {
   $('#overview-body').innerHTML = `
     <h2 class="section-title" style="margin-top:0">Today</h2>
     <div class="stats four">
-      <div class="stat"><div class="label">Sales today</div><div class="value">${rupiah(o.sales.total)}</div></div>
+      <div class="stat key"><div class="label">Sales today</div><div class="value">${rupiah(o.sales.total)}</div></div>
       <div class="stat"><div class="label">Paid orders</div><div class="value">${o.sales.orders}</div></div>
       <div class="stat"><div class="label">Average order</div><div class="value">${rupiah(o.sales.average)}</div></div>
       <div class="stat"><div class="label">Orders placed</div><div class="value">${o.ordersToday}</div>
@@ -172,7 +172,7 @@ async function loadSales() {
 
   $('#sales-body').innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="label">Total sales</div><div class="value">${rupiah(r.totalSales)}</div></div>
+      <div class="stat key"><div class="label">Total sales</div><div class="value">${rupiah(r.totalSales)}</div></div>
       <div class="stat"><div class="label">Orders</div><div class="value">${r.orders}</div></div>
       <div class="stat"><div class="label">Best seller</div><div class="value">${r.bestSeller ? esc(r.bestSeller.name) : '—'}</div></div>
     </div>
