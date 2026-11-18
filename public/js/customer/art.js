@@ -26,7 +26,7 @@ const DEFAULT_TONE = { coffee: { a: '#6b3a1e', b: '#e0661f' }, 'non-coffee': { a
 const toneFor = (name, category) => TONES.find(([re]) => re.test(name || ''))?.[1] || DEFAULT_TONE[category] || DEFAULT_TONE.snacks;
 
 const steam = (y) =>
-  `<path d="M44 ${y}c-3 5 3 8 0 13M58 ${y - 4}c-3 5 3 8 0 13M72 ${y}c-3 5 3 8 0 13" stroke="#c2510f" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
+  `<path class="steam" d="M44 ${y}c-3 5 3 8 0 13M58 ${y - 4}c-3 5 3 8 0 13M72 ${y}c-3 5 3 8 0 13" stroke="#c2510f" stroke-width="3.5" stroke-linecap="round" fill="none"/>`;
 
 const SHAPES = {
   coffee: ({ a, b }) => `
@@ -65,6 +65,28 @@ const SHAPES = {
 export function artSvg(category, name = '') {
   const shape = SHAPES[category] || SHAPES.snacks;
   return `<svg viewBox="0 0 120 96" aria-hidden="true" focusable="false">${shape(toneFor(name, category))}</svg>`;
+}
+
+// String lights along the top of the green header: one warm bulb under each dip of the wire
+// (the wire itself is a repeating background, 80px per dip). Redrawn when the width changes.
+const BULBS = ['#ffd36b', '#ff9a4d', '#fff2c4', '#a6e3b0'];
+export function hangLights(el) {
+  if (!el) return;
+  const draw = () => {
+    const count = Math.ceil(el.clientWidth / 80);
+    if (el.childElementCount === count) return;
+    el.innerHTML = Array.from({ length: count }, (_, i) => {
+      const color = BULBS[i % BULBS.length];
+      const delay = ((i * 0.37) % 2.6).toFixed(2);
+      return `<span class="bulb" style="left:${i * 80 + 40}px;--bulb:${color};animation-delay:-${delay}s"></span>`;
+    }).join('');
+  };
+  draw();
+  let timer = null;
+  addEventListener('resize', () => {
+    clearTimeout(timer);
+    timer = setTimeout(draw, 150);
+  });
 }
 
 /** The picture for a menu item: its photo when there is one, otherwise its illustration. */

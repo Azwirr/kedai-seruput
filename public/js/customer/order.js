@@ -144,6 +144,15 @@ function paymentHtml(o) {
   return chooserHtml(o);
 }
 
+/** When the order was placed, e.g. "18 Nov, 19:42", in the phone's own time. */
+function placedAt(o) {
+  const d = new Date(o.createdAt);
+  if (Number.isNaN(d.getTime())) return '';
+  const day = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  return `${day}, ${time}`;
+}
+
 function render(o) {
   order = o;
   const lines = o.items
@@ -156,11 +165,16 @@ function render(o) {
       ${trackHtml(o)}
     </section>
     ${paymentHtml(o)}
-    <section class="section">
-      <h2>Your items</h2>
+    <div class="receipt-wrap"><section class="receipt" aria-labelledby="receipt-title">
+      <div class="r-head">
+        <strong id="receipt-title">Kedai Seruput</strong>
+        <span>Bukit Lama, Palembang</span>
+        <span>Order ${esc(o.queueNumber)}, ${esc(placedAt(o))}</span>
+      </div>
       <ul class="lines">${lines}<li><strong>Total</strong><span class="sum">${rupiah(o.total)}</span></li></ul>
       ${o.note ? `<p class="muted small" style="margin:8px 0 0">Notes: ${esc(o.note)}</p>` : ''}
-    </section>
+      <p class="r-foot">Terima kasih, see you again!</p>
+    </section></div>
     <p class="footer-links"><a href="/">Order more</a><a href="/queue">See the queue board</a></p>`;
   wasPaid = o.payment.status === 'paid';
 }

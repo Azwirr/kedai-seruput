@@ -1,7 +1,7 @@
 // Menu: the customer scans the table QR code (?table=5) and adds items from picture cards.
 // All categories are on one page; the chips jump to a category and show where you are.
 import { api, rupiah, esc, readCart, writeCart, currentTable, showConnectionError } from '../common.js';
-import { artSvg, itemPicture } from './art.js';
+import { artSvg, itemPicture, hangLights } from './art.js';
 
 const MAX_QTY = 20; // same as MAX_QTY_PER_ITEM in src/orders.js
 
@@ -20,7 +20,19 @@ if (table) {
   stub.setAttribute('aria-label', `Your table: ${table}`);
   stub.classList.remove('hidden');
 }
-$('#hero-art').innerHTML = `<div class="art art-coffee">${artSvg('coffee')}</div><div class="art art-food">${artSvg('food')}</div>`;
+$('#hero-art').innerHTML = `<div class="art art-coffee">${artSvg('coffee', 'Kopi Susu Gula Aren')}</div><div class="art art-food">${artSvg('food', 'Seblak')}</div>`;
+$('#find-art').innerHTML = artSvg('coffee', 'Kopi Tubruk');
+hangLights($('#lights'));
+
+// A hello that fits the time of day on the customer's phone.
+function greeting(hour) {
+  if (hour >= 5 && hour < 11) return 'Good morning! Kopi first?';
+  if (hour >= 11 && hour < 15) return 'Afternoon break? Ngopi dulu.';
+  if (hour >= 15 && hour < 19) return 'Sore-sore, time for kopi.';
+  if (hour >= 19) return 'Good evening! Kopi, seblak, good company.';
+  return 'Late night? Nasi goreng is still hot.';
+}
+$('#greeting').textContent = greeting(new Date().getHours());
 
 const qtyOf = (id) => state.cart.find((l) => l.productId === id)?.qty || 0;
 const sectionId = (cat) => `cat-${cat}`;
@@ -70,7 +82,7 @@ function renderMenu() {
       const items = state.items.filter((i) => i.category === c.id);
       if (items.length === 0) return '';
       return `<section class="cat" id="${esc(sectionId(c.id))}" data-cat="${esc(c.id)}" aria-labelledby="h-${esc(c.id)}">
-          <h2 id="h-${esc(c.id)}">${esc(c.label)} <span class="count">${items.length} item${items.length === 1 ? '' : 's'}</span></h2>
+          <h2 id="h-${esc(c.id)}"><span class="title">${esc(c.label)}</span> <span class="count">${items.length} item${items.length === 1 ? '' : 's'}</span></h2>
           <div class="grid">${items.map(cardHtml).join('')}</div>
         </section>`;
     })

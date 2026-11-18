@@ -1,9 +1,11 @@
 // Public queue board for a screen in the cafe: order numbers only, refreshed every few seconds.
 import { api, esc, showConnectionError } from '../common.js';
+import { hangLights } from '../customer/art.js';
 
 const POLL_MS = 5000;
 const SHOWN = 12;
 const $ = (s) => document.querySelector(s);
+hangLights($('#lights'));
 
 function tiles(numbers, cls, empty) {
   if (numbers.length === 0) return `<p class="muted">${esc(empty)}</p>`;

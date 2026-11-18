@@ -14,9 +14,11 @@
   <script type="module" src="/js/customer/menu.js"></script>
 </head>
 <body>
-  <header class="hero">
+  <header class="hero has-lights">
+    <div class="lights" id="lights" aria-hidden="true"></div>
     <div class="hero-in">
       <div>
+        <p class="greeting" id="greeting"></p>
         <div class="brand-row">
           <a class="wordmark" href="/">Kedai <span>Seruput</span></a>
           <div class="stub hidden" id="table-chip"></div>
@@ -34,6 +36,22 @@
     <main id="menu" aria-live="polite">
       <p class="empty">Loading the menu…</p>
     </main>
+
+    <!-- The cafe's details from its Google Maps listing. Edit them here when they change. -->
+    <section class="find-us" aria-labelledby="find-title">
+      <div>
+        <h2 id="find-title">Find us</h2>
+        <p class="addr">Bukit Lama, Ilir Barat I, Palembang</p>
+        <ul class="facts">
+          <li><strong>Opens at 16:00</strong>, for evening kopi and seblak</li>
+          <li><span class="stars" aria-hidden="true">★</span> <strong>4.7</strong> on Google, 107 reviews</li>
+          <li>Call <a href="tel:+6288272729503">0882-7272-9503</a></li>
+        </ul>
+        <a class="btn small" href="https://www.google.com/maps/search/?api=1&amp;query=Kedai%20Seruput%20Bukit%20Lama%20Palembang" target="_blank" rel="noopener">Open in Google Maps</a>
+      </div>
+      <div class="art art-coffee" id="find-art" aria-hidden="true"></div>
+    </section>
+
     <p class="footer-links"><a href="/queue">See the queue board</a></p>
   </div>
 

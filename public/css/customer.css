@@ -4,7 +4,7 @@
    yellow = yours (table, number) | orange = do something | green = brand, done, paid | red = problem. */
 :root {
   --paper: #ffffff;
-  --wash: #f6f3ec;          /* page sections behind white cards */
+  --wash: #f3ead9;          /* kraft paper behind the white cards, like a coffee bag or paper menu */
   --ink: #1b1b1b;
   --muted: #5e6b66;
   --line: #e7e2d7;
@@ -35,7 +35,7 @@ html { -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body {
   margin: 0;
-  background: var(--wash);
+  background: var(--wash) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .36  0 0 0 0 .25  0 0 0 0 .14  0 0 0 .10 0'/%3E%3C/filter%3E%3Crect width='100%' height='100%' filter='url(%23n)'/%3E%3C/svg%3E");
   color: var(--ink);
   font-family: var(--body);
   font-size: 16px;
@@ -57,8 +57,8 @@ button { font: inherit; touch-action: manipulation; }
   position: relative;
   overflow: hidden;
   background-color: var(--green);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M18 30l12-12 12 12' stroke='%23f6c453'/%3E%3Cpath d='M120 40c8-10 16 10 24 0' stroke='%23e0661f'/%3E%3Cpath d='M70 130l10 14 10-14' stroke='%232f7d6d'/%3E%3Cpath d='M150 150c8-10 16 10 24 0' stroke='%23f6c453'/%3E%3C/g%3E%3Ccircle cx='96' cy='86' r='6' fill='%23e0661f'/%3E%3Ccircle cx='30' cy='120' r='4' fill='%23f6c453'/%3E%3Ccircle cx='160' cy='96' r='4' fill='%234f9a5a'/%3E%3Crect x='44' y='64' width='12' height='12' rx='2' fill='%23f6c453' transform='rotate(20 50 70)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg opacity='.45'%3E %3Cg transform='translate(34 38) rotate(-30)'%3E%3Cellipse rx='8' ry='11' fill='%23f6c453'/%3E%3Cpath d='M0 -9c-4 5 4 13 0 18' fill='none' stroke='%231f4d43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E %3Cg transform='translate(160 150) rotate(25)'%3E%3Cellipse rx='7' ry='10' fill='%23e0661f'/%3E%3Cpath d='M0 -8c-4 5 4 11 0 16' fill='none' stroke='%231f4d43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E %3Cg transform='translate(130 58)' fill='none' stroke='%23e0661f' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-12 -4h22v7a11 11 0 0 1-22 0z'/%3E%3Cpath d='M10 0h3a4.5 4.5 0 0 1 0 9h-3'/%3E%3Cpath d='M-6 -12c-2 3 2 5 0 8M2 -12c-2 3 2 5 0 8'/%3E%3C/g%3E %3Cpath d='M56 128c8-10 16 10 24 0s16 10 24 0' fill='none' stroke='%236fb8a6' stroke-width='4' stroke-linecap='round'/%3E %3Cpath d='M28 162l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='%23f6c453'/%3E %3Cg transform='translate(92 182) rotate(70)'%3E%3Cellipse rx='5' ry='7' fill='%236fb8a6'/%3E%3C/g%3E %3Ccircle cx='98' cy='96' r='3.5' fill='%234f9a5a'/%3E %3Ccircle cx='186' cy='22' r='3' fill='%23f6c453'/%3E %3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
   color: #fff;
 }
 .hero-in { position: relative; max-width: 1120px; margin: 0 auto; padding: 22px 16px 30px; }
@@ -132,7 +132,7 @@ button { font: inherit; touch-action: manipulation; }
   z-index: 5;
   margin: 0 -16px;
   padding: 12px 16px;
-  background: rgba(246, 243, 236, 0.94);
+  background: rgba(243, 234, 217, 0.95);
   backdrop-filter: blur(6px);
   border-bottom: 1px solid var(--line);
 }
@@ -552,3 +552,75 @@ fieldset { border: 0; margin: 0; padding: 0; }
   mask: radial-gradient(circle 10px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
     radial-gradient(circle 10px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
 }
+
+/* ---------- Cafe touches ---------- */
+/* String lights across the top of the green header (bulbs are placed by hangLights() in art.js) */
+.lights { position: absolute; left: 0; right: 0; top: 0; z-index: 1; height: 48px; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='40'%3E%3Cpath d='M0 4Q40 36 80 4' fill='none' stroke='%2310302b' stroke-width='2.5'/%3E%3C/svg%3E") repeat-x 0 0 / 80px 40px; }
+.bulb {
+  position: absolute;
+  top: 21px;
+  width: 11px;
+  height: 15px;
+  margin-left: -5.5px;
+  border-radius: 50% 50% 46% 46% / 42% 42% 58% 58%;
+  background: var(--bulb);
+  box-shadow: 0 0 10px 3px color-mix(in srgb, var(--bulb) 55%, transparent);
+  animation: twinkle 3.2s ease-in-out infinite;
+}
+.bulb::before { content: ''; position: absolute; top: -4px; left: 2.5px; width: 6px; height: 5px; border-radius: 2px; background: var(--green-dark); }
+@keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.hero.has-lights .hero-in { padding-top: 54px; }
+.hero.has-lights .board-head { padding-top: 50px; }
+
+.greeting { margin: 0 0 8px; color: var(--yellow); font-family: var(--display); font-weight: 600; font-size: 1.1rem; text-shadow: 0 0 6px var(--green), 0 0 12px var(--green); }
+
+/* Steam rising from the cup in the header picture */
+.hero-art .steam { animation: steam 3s ease-in-out infinite; }
+@keyframes steam {
+  0% { transform: translateY(5px); opacity: 0; }
+  35% { opacity: 1; }
+  100% { transform: translateY(-7px); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bulb, .hero-art .steam { animation: none; }
+}
+
+/* A hand-drawn squiggle under each menu category name */
+.cat h2 .title { padding-bottom: 7px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='10' preserveAspectRatio='none' viewBox='0 0 120 10'%3E%3Cpath d='M2 6c10-6 19 5 29 0s19-5 29 0 19 5 29 0 19-5 29 0' fill='none' stroke='%23e0661f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat left bottom / 100% 9px; }
+
+/* Find us: address, opening time, phone, rating */
+.find-us {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+  margin-top: 34px;
+  padding: 18px;
+  border: 3px solid var(--green-dark);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: var(--pop);
+}
+.find-us h2 { font-size: 1.6rem; }
+.find-us .addr { margin: 4px 0 10px; font-weight: 700; color: var(--green-dark); }
+.find-us .facts { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 4px; color: var(--muted); }
+.find-us .facts strong { color: var(--green-dark); }
+.find-us .stars { color: #b8860b; letter-spacing: 1px; }
+.find-us .art { width: 140px; aspect-ratio: 5 / 4; border-radius: 16px; }
+@media (max-width: 480px) { .find-us .art { width: 96px; } }
+
+/* Your items, printed like a cafe receipt with a torn edge */
+.receipt-wrap { margin-top: 16px; filter: drop-shadow(0 2px 2px rgba(74, 44, 26, 0.18)); }
+.receipt {
+  padding: 18px 18px 30px;
+  background: #fffdf8;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 18px 9px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 9px) no-repeat,
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 18px 9px repeat-x;
+}
+.receipt .r-head { display: grid; justify-items: center; gap: 2px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 2px dashed var(--line); text-align: center; }
+.receipt .r-head strong { font-family: var(--display); font-size: 1.35rem; color: var(--green-dark); }
+.receipt .r-head span { color: var(--muted); font-size: 0.88rem; }
+.receipt .r-foot { margin: 14px 0 0; text-align: center; font-family: var(--display); font-weight: 600; color: var(--green-dark); }

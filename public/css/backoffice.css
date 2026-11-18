@@ -4,7 +4,7 @@
    green = paid, done | red = problem. */
 :root {
   --paper: #ffffff;
-  --wash: #f6f3ec;
+  --wash: #f3ead9;          /* kraft paper, like a coffee bag or paper menu */
   --ink: #1b1b1b;
   --muted: #5e6b66;
   --line: #e7e2d7;
@@ -44,8 +44,8 @@ button { font: inherit; touch-action: manipulation; }
    the brand name and fades out before the links, so small text stays easy to read. */
 .gate::before, .sidebar::before {
   background-color: var(--green);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cg fill='none' stroke-width='5' stroke-linecap='round'%3E%3Cpath d='M18 30l12-12 12 12' stroke='%23f6c453'/%3E%3Cpath d='M120 40c8-10 16 10 24 0' stroke='%23e0661f'/%3E%3Cpath d='M70 130l10 14 10-14' stroke='%232f7d6d'/%3E%3Cpath d='M150 150c8-10 16 10 24 0' stroke='%23f6c453'/%3E%3C/g%3E%3Ccircle cx='96' cy='86' r='6' fill='%23e0661f'/%3E%3Ccircle cx='30' cy='120' r='4' fill='%23f6c453'/%3E%3Ccircle cx='160' cy='96' r='4' fill='%234f9a5a'/%3E%3Crect x='44' y='64' width='12' height='12' rx='2' fill='%23f6c453' transform='rotate(20 50 70)'/%3E%3C/svg%3E");
-  background-size: 180px 180px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cg opacity='.45'%3E %3Cg transform='translate(34 38) rotate(-30)'%3E%3Cellipse rx='8' ry='11' fill='%23f6c453'/%3E%3Cpath d='M0 -9c-4 5 4 13 0 18' fill='none' stroke='%231f4d43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E %3Cg transform='translate(160 150) rotate(25)'%3E%3Cellipse rx='7' ry='10' fill='%23e0661f'/%3E%3Cpath d='M0 -8c-4 5 4 11 0 16' fill='none' stroke='%231f4d43' stroke-width='2.5' stroke-linecap='round'/%3E%3C/g%3E %3Cg transform='translate(130 58)' fill='none' stroke='%23e0661f' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M-12 -4h22v7a11 11 0 0 1-22 0z'/%3E%3Cpath d='M10 0h3a4.5 4.5 0 0 1 0 9h-3'/%3E%3Cpath d='M-6 -12c-2 3 2 5 0 8M2 -12c-2 3 2 5 0 8'/%3E%3C/g%3E %3Cpath d='M56 128c8-10 16 10 24 0s16 10 24 0' fill='none' stroke='%236fb8a6' stroke-width='4' stroke-linecap='round'/%3E %3Cpath d='M28 162l3 7 7 3-7 3-3 7-3-7-7-3 7-3z' fill='%23f6c453'/%3E %3Cg transform='translate(92 182) rotate(70)'%3E%3Cellipse rx='5' ry='7' fill='%236fb8a6'/%3E%3C/g%3E %3Ccircle cx='98' cy='96' r='3.5' fill='%234f9a5a'/%3E %3Ccircle cx='186' cy='22' r='3' fill='%23f6c453'/%3E %3C/g%3E%3C/svg%3E");
+  background-size: 200px 200px;
 }
 
 /* ---------- Sign in ---------- */
