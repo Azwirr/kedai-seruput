@@ -131,10 +131,13 @@ test('MongoDB store: same behaviour against a real database', { skip: !testUri &
     const store = open();
     await storeContract(store, async () => open());
   } finally {
+    await Promise.all(stores.map((s) => s.close()));
+    // Atlas's "read and write" users may drop collections but not databases. A database with no
+    // collections left disappears by itself.
     const { MongoClient } = await import('mongodb');
     const client = new MongoClient(testUri);
-    await client.db(dbName).dropDatabase().catch(() => {});
+    const db = client.db(dbName);
+    for (const { name } of await db.listCollections({}, { nameOnly: true }).toArray()) await db.collection(name).drop();
     await client.close();
-    await Promise.all(stores.map((s) => s.close()));
   }
 });
