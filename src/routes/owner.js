@@ -1,4 +1,5 @@
-// Owner routes (owner login only): store overview, sales, menu & stock, and table QR codes.
+// Owner routes (owner login only): store overview, a read-only view of the order queue, sales,
+// menu & stock, and table QR codes.
 import { CATEGORIES } from '../menu.js';
 import { inventoryView, addMenuItem, updateMenuItem, removeMenuItem } from '../inventory.js';
 import { salesReport } from '../sales.js';
@@ -7,8 +8,15 @@ import { storeOverview } from '../overview.js';
 import { periodDays } from '../sales.js';
 import { jakartaDay, jakartaDayStart } from '../time.js';
 
-export function ownerRoutes({ store, now }) {
+export function ownerRoutes({ store, service, now }) {
   return [
+    {
+      // The same live queue staff work from, for the owner to watch. Changing orders stays with staff.
+      method: 'GET',
+      pattern: /^\/api\/owner\/orders$/,
+      area: 'owner',
+      handler: async () => ({ orders: await service.boardOrders() }),
+    },
     {
       method: 'GET',
       pattern: /^\/api\/owner\/overview$/,

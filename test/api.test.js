@@ -151,7 +151,7 @@ test('bad payment choices and bad orders are refused', async () => {
 // ---------------- Who can see what ----------------
 
 test('customers (no login) cannot use staff or owner APIs', async () => {
-  for (const url of ['/api/staff/orders', '/api/owner/overview', '/api/owner/inventory', '/api/owner/sales', '/api/owner/tables']) {
+  for (const url of ['/api/staff/orders', '/api/owner/orders', '/api/owner/overview', '/api/owner/inventory', '/api/owner/sales', '/api/owner/tables']) {
     const res = await call('GET', url);
     assert.equal(res.status, 401, url);
   }
@@ -159,15 +159,26 @@ test('customers (no login) cannot use staff or owner APIs', async () => {
   assert.equal((await call('PATCH', '/api/owner/menu/americano', { body: { price: 1 } })).status, 401);
 });
 
-test('staff can use the order queue but not the owner pages; the owner can use both', async () => {
+test('staff can use the order queue but not the owner pages; the owner only watches the queue', async () => {
   assert.equal((await staff('GET', '/api/staff/orders')).status, 200);
-  for (const url of ['/api/owner/overview', '/api/owner/inventory', '/api/owner/sales', '/api/owner/tables?count=2']) {
+  for (const url of ['/api/owner/orders', '/api/owner/overview', '/api/owner/inventory', '/api/owner/sales', '/api/owner/tables?count=2']) {
     const res = await staff('GET', url);
     assert.equal(res.status, 403, url);
   }
   assert.equal((await staff('PATCH', '/api/owner/menu/americano', { price: 1 })).status, 403);
-  assert.equal((await owner('GET', '/api/staff/orders')).status, 200);
+  assert.equal((await staff('GET', '/api/owner/orders')).json.error, 'This is for the owner only.');
+
+  // The owner sees the same live queue read-only, but cannot use the staff APIs.
+  const board = await owner('GET', '/api/owner/orders');
+  assert.equal(board.status, 200);
+  assert.deepEqual(board.json, (await staff('GET', '/api/staff/orders')).json);
   assert.equal((await owner('GET', '/api/owner/overview')).status, 200);
+  const ownerOnStaff = await owner('GET', '/api/staff/orders');
+  assert.equal(ownerOnStaff.status, 403);
+  assert.equal(ownerOnStaff.json.error, 'This is for staff only.');
+  assert.equal((await owner('POST', '/api/staff/orders', { orderType: 'take_away', items: [{ productId: 'americano', qty: 1 }] })).status, 403);
+  assert.equal((await owner('POST', '/api/staff/orders/whatever/confirm-payment')).status, 403);
+  assert.equal((await owner('POST', '/api/staff/orders/whatever/status', { status: 'ready' })).status, 403);
 });
 
 test('login: the PIN decides the role, cookies are HttpOnly and SameSite, forged or cleared cookies do not work', async () => {
@@ -304,7 +315,7 @@ test('sales report and table QR codes', async () => {
 // ---------------- Pages ----------------
 
 test('pages are served; the old /admin address goes to /staff', async () => {
-  for (const page of ['/', '/cart', '/order', '/queue', '/staff', '/staff/orders', '/staff/new', '/owner', '/owner/overview', '/owner/sales', '/owner/inventory', '/owner/tables']) {
+  for (const page of ['/', '/cart', '/order', '/queue', '/staff', '/staff/orders', '/staff/new', '/owner', '/owner/overview', '/owner/orders', '/owner/sales', '/owner/inventory', '/owner/tables']) {
     const res = await call('GET', page);
     assert.equal(res.status, 200, page);
     assert.match(res.headers.get('content-type'), /text\/html/);

@@ -1,7 +1,8 @@
 // Logins for the staff and owner pages.
 // - Each role has its own PIN. Signing in sets a signed, HttpOnly session cookie, so pages don't ask again
 //   until it expires (12 hours) or the person signs out.
-// - The owner can use everything staff can; staff cannot open owner pages.
+// - Each role has its own pages: staff cannot open owner pages, and the owner cannot open staff pages
+//   (the owner watches the queue read-only on the owner page instead).
 // - Changing a PIN signs everyone out: the PINs are part of the key that signs the cookie.
 // - After 5 wrong PINs from one address, logins from it are refused for 5 minutes (PINs are short).
 //   After 30 wrong PINs from anywhere within 15 minutes, all PIN logins pause for 15 minutes, so guessing
@@ -102,8 +103,8 @@ export function createAuth({ pins, secret = randomBytes(32).toString('hex'), sec
     },
     logoutCookie: () => cookie('', 0),
     sessionFrom: (req) => read(parseCookies(req.headers.cookie)[COOKIE]),
-    /** May this session use an area ('staff' or 'owner')? The owner may use both. */
-    allows: (session, area) => Boolean(session) && (session.role === 'owner' || session.role === area),
+    /** May this session use an area ('staff' or 'owner')? Each role only its own. */
+    allows: (session, area) => Boolean(session) && session.role === area,
     issue,
     read,
   };

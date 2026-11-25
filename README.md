@@ -10,10 +10,11 @@ Colours and fonts follow the deck's theme: deep green, mint, orange, Cambria hea
 | --- | --- | --- | --- |
 | **Customer** | Scans the QR code on their table → `/?table=5` | none | See the menu, order, pay (cash or digital), follow their own order and queue number |
 | **Staff** | `/staff` | staff PIN | Order queue (New → Preparing → Ready to serve → complete), confirm payments at the cashier, **add orders by hand** for customers at the counter |
-| **Owner** | `/owner` | owner PIN | Store overview (today's sales, live queue, unpaid orders, payment methods, stock alerts), Sales Report, Inventory (menu, prices, stock), printable table QR codes. The owner can also open `/staff`. |
+| **Owner** | `/owner` | owner PIN | Store overview (today's sales, live queue, unpaid orders, payment methods, stock alerts), **Order dashboard** (the staff order queue, read-only, live), Sales Report, Inventory (menu, prices, stock), printable table QR codes |
 
 Customer pages never link to the staff or owner pages, and the server refuses staff and owner data
-without the right login: a customer gets "please sign in", and staff get "owner only" on owner data.
+without the right login: a customer gets "please sign in", staff get "owner only" on owner data, and the owner
+gets "staff only" on the staff page. Each role has its own page; the owner watches orders on the Order dashboard.
 `/queue` is a public screen for the cafe showing order numbers only.
 
 ## How an order flows (the deck's system flowchart)
@@ -36,6 +37,7 @@ without the right login: a customer gets "please sign in", and staff get "owner 
 | Staff | Order queue | `/staff/orders` |
 | Staff | New order (counter customer) | `/staff/new` |
 | Owner | Store overview | `/owner/overview` |
+| Owner | Order dashboard (read-only queue) | `/owner/orders` |
 | Owner | Sales report | `/owner/sales` |
 | Owner | Inventory & products | `/owner/inventory` |
 | Owner | Table QR codes | `/owner/tables` |

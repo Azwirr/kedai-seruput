@@ -9,7 +9,7 @@ const TEXT = {
 
 /** Resolves with the role once someone allowed into `area` ('staff' or 'owner') is signed in. */
 export async function signIn(area) {
-  const allowed = (role) => role === 'owner' || role === area;
+  const allowed = (role) => role === area; // each role has its own page
   try {
     const me = await api('/api/auth/me');
     if (allowed(me.role)) return me.role;
@@ -33,7 +33,10 @@ export async function signIn(area) {
       try {
         const { role } = await api('/api/auth/login', { method: 'POST', body: { pin: pin.value.trim() } });
         if (!allowed(role)) {
-          error.textContent = 'That is the staff PIN. This page needs the owner PIN.';
+          error.textContent =
+            area === 'owner'
+              ? 'That is the staff PIN. This page needs the owner PIN.'
+              : 'That is the owner PIN. This page is for staff; the owner page has the Order dashboard.';
           pin.value = '';
           return;
         }

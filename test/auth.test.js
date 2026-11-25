@@ -24,9 +24,9 @@ test('the PIN decides the role and the session cookie carries it', () => {
   assert.throws(() => auth.login(1234, 'a'), /Wrong PIN/);
 });
 
-test('owner may use staff pages, staff may not use owner pages, no session may use neither', () => {
+test('each role may use only its own pages, and no session may use neither', () => {
   const auth = createAuth({ pins, secret: 'test' });
-  assert.equal(auth.allows({ role: 'owner' }, 'staff'), true);
+  assert.equal(auth.allows({ role: 'owner' }, 'staff'), false);
   assert.equal(auth.allows({ role: 'owner' }, 'owner'), true);
   assert.equal(auth.allows({ role: 'staff' }, 'staff'), true);
   assert.equal(auth.allows({ role: 'staff' }, 'owner'), false);

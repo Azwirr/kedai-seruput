@@ -1,4 +1,4 @@
-// Staff routes (staff or owner login): the order queue, kitchen progress, payments at the cashier,
+// Staff routes (staff login only): the order queue, kitchen progress, payments at the cashier,
 // and orders entered by hand for customers at the counter.
 import * as orders from '../orders.js';
 import { STATUS, CASH } from '../orders.js';

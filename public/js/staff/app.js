@@ -2,6 +2,7 @@
 import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, showConnectionError } from '../common.js';
 import { artSvg } from '../customer/art.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
+import { boardHtml, doneText } from '../board.js';
 
 const VIEWS = { orders: 'Order queue', new: 'New order' };
 const POLL_MS = 5000;
@@ -49,48 +50,6 @@ function go(name, push = true) {
 
 // ---------------- Order queue ----------------
 
-function paymentNote(o) {
-  if (o.payment.status === 'paid') return `Paid by ${PAYMENT_LABEL[o.payment.method] || 'cash'}`;
-  if (o.payment.method === 'cash') return 'Will pay at the cashier';
-  if (o.payment.method) return `${PAYMENT_LABEL[o.payment.method]} pending`;
-  return 'Payment not chosen yet';
-}
-
-function ticket(o) {
-  const paid = o.payment.status === 'paid';
-  const time = new Date(o.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
-  const items = o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ');
-  const btn = (label, act, cls, extra = '') =>
-    `<button type="button" class="btn small ${cls}" data-act="${act}" data-id="${esc(o.id)}" ${extra}>${label}</button>`;
-  const actions = [];
-  if (o.status === 'received') actions.push(btn('Start preparing', 'status', '', 'data-status="preparing"'));
-  if (o.status === 'preparing') actions.push(btn('Ready to serve', 'status', '', 'data-status="ready"'));
-  if (!paid) actions.push(btn('Confirm payment', 'pay', 'leaf'));
-  if (o.status === 'ready' && paid) actions.push(btn('Mark served', 'status', 'teal', 'data-status="completed"'));
-  actions.push(btn('Cancel', 'status', 'danger', `data-status="cancelled" data-paid="${paid}"`));
-  const where = o.orderType === 'dine_in' ? `Table ${esc(o.tableNumber)}` : 'Take away';
-
-  return `<article class="order-card">
-      <div class="top">
-        <span class="num-stub">${esc(o.queueNumber)}</span>
-        <span class="where">${where}</span>
-        <span class="time">${time}</span>
-      </div>
-      <div class="row">
-        <span class="badge soft">${o.source === 'counter' ? 'Counter' : 'Table QR'}</span>
-        ${o.customerName ? `<span class="meta">${esc(o.customerName)}</span>` : ''}
-      </div>
-      <div class="items">${items}</div>
-      ${o.note ? `<div class="meta">Notes: ${esc(o.note)}</div>` : ''}
-      <div class="row">
-        <span class="badge ${paid ? 'paid' : 'unpaid'}">${paid ? 'Paid' : 'Unpaid'}</span>
-        <span class="meta">${esc(paymentNote(o))}</span>
-        <strong class="total" style="margin-left:auto">${rupiah(o.total)}</strong>
-      </div>
-      <div class="actions">${actions.join('')}</div>
-    </article>`;
-}
-
 async function refreshOrders() {
   try {
     const { orders } = await api('/api/staff/orders');
@@ -99,22 +58,8 @@ async function refreshOrders() {
     const json = JSON.stringify(orders);
     if (json === state.ordersJson) return; // nothing changed: keep the buttons under the cursor
     state.ordersJson = json;
-    const columns = [
-      ['received', 'new', 'New'],
-      ['preparing', 'preparing', 'Preparing'],
-      ['ready', 'ready', 'Ready to serve'],
-    ];
-    $('#kanban').innerHTML = columns
-      .map(([status, cls, label]) => {
-        const list = orders.filter((o) => o.status === status).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-        return `<section class="column ${cls}">
-            <h2><span class="dot"></span>${label}<span class="count" aria-label="${list.length} orders">${list.length}</span></h2>
-            <div class="cards">${list.map(ticket).join('') || '<p class="empty">No orders</p>'}</div>
-          </section>`;
-      })
-      .join('');
-    const done = orders.filter((o) => o.status === 'completed').length;
-    $('#done-today').textContent = done ? `${done} completed today` : '';
+    $('#kanban').innerHTML = boardHtml(orders, { actions: true });
+    $('#done-today').textContent = doneText(orders);
   } catch (err) {
     fail(err);
   }
@@ -392,7 +337,6 @@ view.addEventListener('submit', async (e) => {
 
 // ---------------- Start ----------------
 
-const role = await signIn('staff');
-if (role === 'owner') $('#owner-link').classList.remove('hidden');
+await signIn('staff');
 $('#app').classList.remove('hidden');
 go(viewFromPath(), location.pathname === '/staff' || location.pathname === '/staff/');

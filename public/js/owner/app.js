@@ -1,16 +1,19 @@
-// Owner page (/owner): monitor the store, see sales, manage the menu and stock, print table QR codes.
+// Owner page (/owner): monitor the store, watch the order queue, see sales, manage the menu and stock,
+// print table QR codes.
 import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, STATUS_LABEL, showConnectionError } from '../common.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
+import { boardHtml, doneText } from '../board.js';
 
-const VIEWS = { overview: 'Overview', sales: 'Sales Report', inventory: 'Inventory', tables: 'Table QR codes' };
+const VIEWS = { overview: 'Overview', orders: 'Order dashboard', sales: 'Sales Report', inventory: 'Inventory', tables: 'Table QR codes' };
 const OVERVIEW_POLL_MS = 10000;
+const ORDERS_POLL_MS = 5000;
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
 const errorEl = $('#error');
 
 let current = null;
 let timer = null;
-const state = { period: 'week', tableCount: 10 };
+const state = { period: 'week', tableCount: 10, ordersJson: '' };
 
 const viewFromPath = () => {
   const seg = location.pathname.split('/')[2];
@@ -145,6 +148,29 @@ async function renderOverview() {
     <div id="overview-body"><p class="muted">Loading…</p></div>`;
   await loadOverview();
   timer = setInterval(() => loadOverview().catch(fail), OVERVIEW_POLL_MS);
+}
+
+// ---------------- Order dashboard (read-only copy of the staff queue) ----------------
+
+async function loadOrders() {
+  const { orders } = await api('/api/owner/orders');
+  if (current !== 'orders') return;
+  errorEl.classList.add('hidden');
+  const json = JSON.stringify(orders);
+  if (json === state.ordersJson) return;
+  state.ordersJson = json;
+  $('#kanban').innerHTML = boardHtml(orders);
+  $('#done-today').textContent = doneText(orders);
+}
+
+async function renderOrders() {
+  state.ordersJson = '';
+  view.innerHTML = `
+    <div class="page-head"><h1>Order dashboard</h1><span class="muted small" id="done-today"></span></div>
+    <p class="muted" style="margin-top:-6px">The live order queue as staff see it. It updates by itself; staff move orders along on their own page.</p>
+    <div class="kanban" id="kanban"><p class="muted">Loading…</p></div>`;
+  await loadOrders();
+  timer = setInterval(() => loadOrders().catch(fail), ORDERS_POLL_MS);
 }
 
 // ---------------- Sales Report ----------------
@@ -296,7 +322,7 @@ async function renderTables() {
   await loadTables();
 }
 
-const RENDER = { overview: renderOverview, sales: renderSales, inventory: renderInventory, tables: renderTables };
+const RENDER = { overview: renderOverview, orders: renderOrders, sales: renderSales, inventory: renderInventory, tables: renderTables };
 
 // ---------------- Events ----------------
 

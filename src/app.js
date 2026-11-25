@@ -28,6 +28,7 @@ const PAGES = {
   '/staff/new': 'staff.html',
   '/owner': 'owner.html',
   '/owner/overview': 'owner.html',
+  '/owner/orders': 'owner.html',
   '/owner/sales': 'owner.html',
   '/owner/inventory': 'owner.html',
   '/owner/tables': 'owner.html',
@@ -129,7 +130,9 @@ export function createApp({
       const session = auth.sessionFrom(req);
       if (route.area) {
         if (!session) return sendJson(res, 401, { error: 'Please sign in.' });
-        if (!auth.allows(session, route.area)) return sendJson(res, 403, { error: 'This is for the owner only.' });
+        if (!auth.allows(session, route.area)) {
+          return sendJson(res, 403, { error: route.area === 'owner' ? 'This is for the owner only.' : 'This is for staff only.' });
+        }
       }
 
       const params = pathname.match(route.pattern).slice(1);
