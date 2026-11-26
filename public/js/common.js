@@ -43,6 +43,41 @@ export async function api(url, { method = 'GET', body, headers = {} } = {}) {
   return data;
 }
 
+/** Remember the scroll position per staff/owner page for refreshes and back/forward navigation. */
+export function rememberScrollPosition(area) {
+  const keyFor = (pathname) => `ks-scroll:${area}:${pathname}`;
+  let pending = null;
+
+  function save(pathname = location.pathname) {
+    if (pending !== null) clearTimeout(pending);
+    pending = null;
+    try {
+      sessionStorage.setItem(keyFor(pathname), String(Math.max(0, Math.round(window.scrollY))));
+    } catch {
+      // Scroll restoration is a convenience; keep working if browser storage is blocked.
+    }
+  }
+
+  addEventListener('scroll', () => {
+    if (pending !== null) clearTimeout(pending);
+    pending = setTimeout(() => save(), 120);
+  }, { passive: true });
+  addEventListener('pagehide', () => save());
+
+  return {
+    save,
+    restore(pathname = location.pathname) {
+      let y = 0;
+      try {
+        y = Math.max(0, Number(sessionStorage.getItem(keyFor(pathname))) || 0);
+      } catch {
+        // Use the top of the page when browser storage is blocked.
+      }
+      requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, y)));
+    },
+  };
+}
+
 export function showConnectionError(el, error) {
   el.textContent = error.status ? error.message : 'Cannot reach the server. Check your connection and try again.';
   el.classList.remove('hidden');

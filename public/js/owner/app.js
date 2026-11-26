@@ -1,6 +1,6 @@
 // Owner page (/owner): monitor the store, watch the order queue, see sales, manage the menu and stock,
 // print table QR codes.
-import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, STATUS_LABEL, showConnectionError } from '../common.js';
+import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, STATUS_LABEL, showConnectionError, rememberScrollPosition } from '../common.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
 import { boardHtml, doneText } from '../board.js';
 
@@ -10,6 +10,7 @@ const ORDERS_POLL_MS = 5000;
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
 const errorEl = $('#error');
+const scrollMemory = rememberScrollPosition('owner');
 
 let current = null;
 let timer = null;
@@ -26,6 +27,7 @@ function fail(err) {
 }
 
 function go(name, push = true) {
+  scrollMemory.save(current ? `/owner/${current}` : location.pathname);
   if (push && location.pathname !== `/owner/${name}`) history.pushState({}, '', `/owner/${name}`);
   current = name;
   clearInterval(timer);
@@ -36,7 +38,7 @@ function go(name, push = true) {
     if (a.dataset.view === name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  RENDER[name]().catch(fail);
+  RENDER[name]().then(() => scrollMemory.restore()).catch(fail);
 }
 
 const time = (iso) => new Date(iso).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });

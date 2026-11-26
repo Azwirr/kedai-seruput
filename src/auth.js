@@ -1,6 +1,7 @@
 // Logins for the staff and owner pages.
 // - Each role has its own PIN. Signing in sets a signed, HttpOnly session cookie, so pages don't ask again
-//   until it expires (12 hours) or the person signs out.
+//   until it expires (12 hours by default) or the person signs out. The app can choose a longer
+//   rolling lifetime for shared staff and owner pages.
 // - Each role has its own pages: staff cannot open owner pages, and the owner cannot open staff pages
 //   (the owner watches the queue read-only on the owner page instead).
 // - Changing a PIN signs everyone out: the PINs are part of the key that signs the cookie.
@@ -35,7 +36,13 @@ export function parseCookies(header = '') {
  * pins: { staff, owner } (must differ). secret signs the session cookie; a random one means everyone
  * signs in again after a restart. secureCookie: set when the site is served over HTTPS.
  */
-export function createAuth({ pins, secret = randomBytes(32).toString('hex'), secureCookie = false, clock = () => Date.now() }) {
+export function createAuth({
+  pins,
+  secret = randomBytes(32).toString('hex'),
+  secureCookie = false,
+  clock = () => Date.now(),
+  sessionTtlMs = SESSION_MS,
+}) {
   if (!pins?.staff || !pins?.owner) throw new Error('Both a staff PIN and an owner PIN are required.');
   if (pins.staff === pins.owner) throw new Error('The staff PIN and the owner PIN must be different.');
   const failures = new Map(); // address -> { count, first, until }
@@ -45,9 +52,11 @@ export function createAuth({ pins, secret = randomBytes(32).toString('hex'), sec
   const sign = (payload) => createHmac('sha256', key).update(payload).digest('base64url');
 
   function issue(role) {
-    const payload = Buffer.from(JSON.stringify({ role, exp: clock() + SESSION_MS })).toString('base64url');
+    const payload = Buffer.from(JSON.stringify({ role, exp: clock() + sessionTtlMs })).toString('base64url');
     return `${payload}.${sign(payload)}`;
   }
+
+  const sessionCookie = (role) => cookie(issue(role), Math.floor(sessionTtlMs / 1000));
 
   /** Returns { role, exp } for a valid, unexpired token, otherwise null. */
   function read(token) {
@@ -99,7 +108,13 @@ export function createAuth({ pins, secret = randomBytes(32).toString('hex'), sec
         throw new DomainError('Wrong PIN.', 401);
       }
       failures.delete(address);
-      return { role, cookie: cookie(issue(role), SESSION_MS / 1000) };
+      return { role, cookie: sessionCookie(role) };
+    },
+    /** Refresh an active session near expiry, so normal use keeps the cookie alive. */
+    refreshCookie(session) {
+      const refreshWindowMs = Math.min(24 * 60 * 60 * 1000, sessionTtlMs / 3);
+      if (!session || session.exp - clock() > refreshWindowMs) return null;
+      return sessionCookie(session.role);
     },
     logoutCookie: () => cookie('', 0),
     sessionFrom: (req) => read(parseCookies(req.headers.cookie)[COOKIE]),

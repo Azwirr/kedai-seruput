@@ -65,7 +65,7 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 | --- | --- | --- |
 | `STAFF_PIN` | `1234` | PIN for the staff page. Use **6 or more digits**; with `MIDTRANS_ENV=production` the app refuses to start with a shorter or demo PIN. |
 | `OWNER_PIN` | `9999` | PIN for the owner page. Must differ from the staff PIN. Same 6-digit rule. |
-| `SESSION_SECRET` | random at each start | Signs the login cookies and keeps people signed in across restarts. Must be **32 or more characters**, or it is ignored. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
+| `SESSION_SECRET` | random at each start | Signs login cookies. Required on Vercel so all server instances share the same secret; use **32 or more characters**. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `PAYMENT_PROVIDER` | `simulated` | `midtrans` for real digital payments, `simulated` for the demo |
 | `MIDTRANS_SERVER_KEY` | — | Midtrans **server** key (starts with `SB-Mid-server-` in the sandbox). Required for `midtrans`. |
 | `MIDTRANS_ENV` | `sandbox` | `sandbox` for testing, `production` for real money |
@@ -80,7 +80,7 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 ## Logins
 
 - The **PIN decides the role**: the staff PIN signs in as staff, the owner PIN as owner.
-- Signing in sets a signed, HttpOnly, SameSite=Strict cookie that lasts 12 hours or until *Sign out*. Pages don't store the PIN.
+- Signing in sets a signed, HttpOnly, SameSite=Strict cookie. Staff and owner sessions last up to 7 days and renew while the page is actively used; pages don't store the PIN.
 - **Changing either PIN signs everyone out.** Do this if a PIN leaks or a staff member leaves.
 - After **5 wrong PINs** from one address, logins from it are refused for 5 minutes. After **30 wrong PINs from anywhere** in 15 minutes, all PIN sign-ins pause for 15 minutes (people already signed in keep working).
 - PINs are shared by everyone in a role (no personal accounts). Use HTTPS before real use.

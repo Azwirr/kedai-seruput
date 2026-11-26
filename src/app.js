@@ -87,6 +87,7 @@ export function createApp({
   store: givenStore = null,
   pins,
   sessionSecret,
+  sessionTtlMs = 7 * 24 * 60 * 60 * 1000,
   simulatedPayments = true,
   paymentProvider = createSimulatedProvider(),
   publicUrl = null,
@@ -99,7 +100,7 @@ export function createApp({
   const now = () => clock();
   const https = Boolean(publicUrl?.startsWith('https:'));
   const publicHost = publicUrl ? new URL(publicUrl).host : null;
-  const auth = createAuth({ pins, secret: sessionSecret, secureCookie: https });
+  const auth = createAuth({ pins, secret: sessionSecret, secureCookie: https, sessionTtlMs });
   const service = createOrderService({ store, paymentProvider, simulatedPayments, now });
   const limiters = Object.fromEntries(
     Object.entries({ ...DEFAULT_LIMITS, ...limits }).map(([name, opts]) => [name, createRateLimiter(opts)]),
@@ -133,6 +134,8 @@ export function createApp({
         if (!auth.allows(session, route.area)) {
           return sendJson(res, 403, { error: route.area === 'owner' ? 'This is for the owner only.' : 'This is for staff only.' });
         }
+        const refreshedCookie = auth.refreshCookie(session);
+        if (refreshedCookie) res.setHeader('set-cookie', refreshedCookie);
       }
 
       const params = pathname.match(route.pattern).slice(1);

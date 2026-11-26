@@ -1,5 +1,5 @@
 // Staff page (/staff): the live order queue, and orders entered by hand for customers at the counter.
-import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, showConnectionError } from '../common.js';
+import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, showConnectionError, rememberScrollPosition } from '../common.js';
 import { artSvg } from '../customer/art.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
 import { boardHtml, doneText } from '../board.js';
@@ -9,6 +9,7 @@ const POLL_MS = 5000;
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
 const errorEl = $('#error');
+const scrollMemory = rememberScrollPosition('staff');
 
 let current = null;
 let timer = null;
@@ -35,6 +36,7 @@ function stopTimers() {
 }
 
 function go(name, push = true) {
+  scrollMemory.save(current ? `/staff/${current}` : location.pathname);
   if (push && location.pathname !== `/staff/${name}`) history.pushState({}, '', `/staff/${name}`);
   current = name;
   stopTimers();
@@ -45,7 +47,7 @@ function go(name, push = true) {
     if (a.dataset.view === name) a.setAttribute('aria-current', 'page');
     else a.removeAttribute('aria-current');
   });
-  (name === 'new' ? renderNewOrder : renderOrders)().catch(fail);
+  (name === 'new' ? renderNewOrder : renderOrders)().then(() => scrollMemory.restore()).catch(fail);
 }
 
 // ---------------- Order queue ----------------

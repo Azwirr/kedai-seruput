@@ -33,11 +33,16 @@ for (const [name, role] of [['STAFF_PIN', 'staff'], ['OWNER_PIN', 'owner']]) {
 
 // SESSION_SECRET signs the login cookie. A short one could be guessed by someone holding a staff cookie,
 // who could then make an owner cookie, so it is not used at all.
-let sessionSecret = process.env.SESSION_SECRET || undefined;
+let sessionSecret = process.env.SESSION_SECRET?.trim() || undefined;
 if (sessionSecret && sessionSecret.length < 32) {
   console.warn('Warning: SESSION_SECRET is shorter than 32 characters, so it is ignored. Staff will sign in again after each restart.');
   console.warn('  Make one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"');
   sessionSecret = undefined;
+}
+if (process.env.VERCEL && !sessionSecret) {
+  console.error('Cannot start: Vercel requires a stable SESSION_SECRET with at least 32 characters.');
+  console.error('Set it in Project Settings > Environment Variables, then redeploy.');
+  process.exit(1);
 }
 
 // Stops with a plain message when the Midtrans key is missing, and warns when it looks like the wrong kind.
