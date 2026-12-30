@@ -23,6 +23,12 @@
   <div class="board-page">
     <div id="queue-error" class="notice hidden" role="alert"></div>
 
+    <section id="customer-tracker" class="section hidden" aria-live="polite" aria-labelledby="customer-tracker-title">
+      <h2 id="customer-tracker-title">Your order <span id="customer-order-number"></span></h2>
+      <p id="customer-order-status" class="paid-line" style="margin:0"></p>
+      <ol id="customer-order-track" class="track" style="margin-top:10px"></ol>
+    </section>
+
     <div class="queue-grid">
       <section class="queue-col wide" aria-labelledby="ready-title">
         <h2 id="ready-title"><span class="dot" style="background:var(--yellow);border:2px solid var(--green-dark)"></span>Ready to pick up</h2>

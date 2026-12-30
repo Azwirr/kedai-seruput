@@ -309,7 +309,7 @@ button { font: inherit; touch-action: manipulation; }
 .order-nav,
 .menu-bar { display: flex; gap: 8px; pointer-events: auto; padding: 7px 12px 9px; background: rgba(255, 252, 246, .92); backdrop-filter: blur(8px); }
 .order-nav .bar-btn,
-.menu-bar .shortcut {
+.menu-bar .bar-btn {
   flex: 0 1 190px;
   justify-content: center;
   max-width: none;

@@ -11,8 +11,6 @@ const chipsEl = $('#chips');
 const menuEl = $('#menu');
 const cartBar = $('#cart-bar');
 const cartButton = $('#cart-button');
-const lastPaymentLink = $('#last-payment-link');
-const lastStatusLink = $('#last-status-link');
 const errorEl = $('#menu-error');
 
 const table = currentTable();
@@ -97,18 +95,7 @@ function renderCartBar() {
   const byId = new Map(state.items.map((i) => [i.id, i]));
   const count = state.cart.reduce((s, l) => s + l.qty, 0);
   const total = state.cart.reduce((s, l) => s + (byId.get(l.productId)?.price || 0) * l.qty, 0);
-  let lastOrderId = '';
-  try {
-    lastOrderId = localStorage.getItem('ks_last_order_id') || '';
-  } catch {
-    // Local storage is optional; the current order page still works without it.
-  }
-  const hasOrder = /^[\w-]+$/.test(lastOrderId);
-  cartBar.classList.toggle('hidden', count === 0 && !hasOrder);
-  lastPaymentLink.classList.toggle('hidden', !hasOrder);
-  lastStatusLink.classList.toggle('hidden', !hasOrder);
-  lastPaymentLink.href = hasOrder ? `/order?id=${encodeURIComponent(lastOrderId)}#payment-panel` : '#';
-  lastStatusLink.href = hasOrder ? `/order?id=${encodeURIComponent(lastOrderId)}#status-panel` : '#';
+  cartBar.classList.toggle('hidden', count === 0);
   cartButton.classList.toggle('hidden', count === 0);
   cartButton.innerHTML = `<span class="count">${count}</span><span>View cart</span><span class="sum">${rupiah(total)}</span>`;
   cartButton.setAttribute('aria-label', `View cart, ${count} item${count === 1 ? '' : 's'}, ${rupiah(total)}`);

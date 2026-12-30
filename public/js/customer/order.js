@@ -16,6 +16,10 @@ let lastJson = '';
 let timer = null;
 let wasPaid = null; // the PAID stamp only animates when payment arrives while the page is open
 
+function queueUrl(orderId) {
+  return `/queue?order=${encodeURIComponent(orderId)}`;
+}
+
 function tearText(o) {
   switch (o.status) {
     case 'received':
@@ -91,10 +95,14 @@ function chosenHtml(o) {
       ? `<p class="notice small">Demo mode: no money is charged.</p>
          <button class="btn leaf block" type="button" id="simulate-pay" style="margin-top:10px">Simulate payment (demo)</button>`
       : '';
+    const statusLink = d.type === 'qr'
+      ? `<p style="margin:12px 0 0;text-align:center"><a class="link-btn" href="#status-panel">Cek status pesanan</a></p>`
+      : '';
     return `<section class="panel" id="payment-panel">
       <h2>Pay ${rupiah(o.total)} with ${esc(label)}</h2>
       ${body}
       ${demo}
+      ${statusLink}
       <p style="margin:8px 0 0;text-align:center"><button type="button" class="link-btn" id="change-method">Pay another way</button></p>
     </section>`;
 }
@@ -169,7 +177,6 @@ function placedAt(o) {
 
 function render(o) {
   order = o;
-  localStorage.setItem('ks_last_order_id', o.id);
   const lines = o.items
     .map((i) => `<li><span>${i.qty}× ${esc(i.name)}</span><span>${rupiah(i.lineTotal)}</span></li>`)
     .join('');
@@ -193,6 +200,10 @@ function render(o) {
 async function load() {
   try {
     const o = await api(`/api/orders/${encodeURIComponent(id)}`);
+    if (lastJson === '' && o.payment.status === 'paid') {
+      location.replace(queueUrl(o.id));
+      return;
+    }
     errorEl.classList.add('hidden');
     const json = JSON.stringify(o);
     if (json !== lastJson) {
