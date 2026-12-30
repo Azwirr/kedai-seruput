@@ -19,7 +19,7 @@ function ticket(o, withActions, actionMode) {
   if (withActions && actionMode === 'kitchen') {
     if (o.status === 'received') actions.push(btn('Start preparing', 'status', '', 'data-status="preparing"'));
     if (o.status === 'preparing') actions.push(btn('Ready to serve', 'status', '', 'data-status="ready"'));
-    if (o.status === 'ready' && paid) actions.push(btn('Mark served', 'status', 'teal', 'data-status="completed"'));
+    if (o.status === 'ready' && paid) actions.push(btn('Already served', 'status', 'teal', 'data-status="completed"'));
   } else if (withActions) {
     if (!paid) actions.push(btn('Confirm payment', 'pay', 'leaf'));
   }
