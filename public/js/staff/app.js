@@ -4,10 +4,10 @@ import { artSvg } from '../customer/art.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
 import { boardHtml, doneText } from '../board.js';
 
-const VIEWS = { orders: 'Order queue', new: 'New order' };
 const roleArea = location.pathname.startsWith('/kitchen') ? 'kitchen' : 'cashier';
 const isKitchen = roleArea === 'kitchen';
 const basePath = isKitchen ? '/kitchen' : (location.pathname.startsWith('/cashier') ? '/cashier' : '/staff');
+const VIEWS = isKitchen ? { orders: 'Kitchen queue' } : { orders: 'Order queue', new: 'New order' };
 const ordersEndpoint = isKitchen ? '/api/kitchen/orders' : '/api/staff/orders';
 const POLL_MS = 5000;
 const $ = (s) => document.querySelector(s);
@@ -348,7 +348,8 @@ $('#app').classList.remove('hidden');
 document.querySelector('.role-tag').textContent = isKitchen ? 'Kitchen' : 'Cashier';
 document.querySelector('.brand').href = `${basePath}/orders`;
 if (isKitchen) {
-  document.querySelector('nav[aria-label="Staff pages"]').setAttribute('aria-label', 'Kitchen pages');
-  document.querySelector('nav').innerHTML = '<a class="nav" href="/kitchen/orders" data-view="orders">Confirmed orders</a>';
+  const roleNav = document.querySelector('.sidebar nav');
+  roleNav.setAttribute('aria-label', 'Kitchen pages');
+  roleNav.innerHTML = '<a class="nav" href="/kitchen/orders" data-view="orders">Confirmed orders</a>';
 }
 go(viewFromPath(), location.pathname === basePath || location.pathname === `${basePath}/`);
