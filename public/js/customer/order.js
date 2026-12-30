@@ -144,6 +144,20 @@ function paymentHtml(o) {
   return chooserHtml(o);
 }
 
+function statusPanelHtml(o) {
+  if (o.payment.status === 'paid') {
+    return `<section class="section" id="status-panel">
+      <h2>Order status</h2>
+      <p class="paid-line small" style="margin-top:0">Payment confirmed. Your order is now in the kitchen queue.</p>
+      ${trackHtml(o)}
+    </section>`;
+  }
+  return `<section class="section status-locked" id="status-panel">
+    <h2>Order status</h2>
+    <p class="muted" style="margin:0">Status pesanan akan tampil setelah pembayaran QR dikonfirmasi.</p>
+  </section>`;
+}
+
 /** When the order was placed, e.g. "18 Nov, 19:42", in the phone's own time. */
 function placedAt(o) {
   const d = new Date(o.createdAt);
@@ -161,10 +175,7 @@ function render(o) {
     .join('');
   root.innerHTML = `
     ${ticketHtml(o)}
-    <section class="section" id="status-panel">
-      <h2>Order status</h2>
-      ${trackHtml(o)}
-    </section>
+    ${statusPanelHtml(o)}
     ${paymentHtml(o)}
     <div class="receipt-wrap"><section class="receipt" aria-labelledby="receipt-title">
       <div class="r-head">

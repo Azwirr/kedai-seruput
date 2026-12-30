@@ -308,6 +308,9 @@ button { font: inherit; touch-action: manipulation; }
 .bar-btn .sum { margin-left: auto; }
 .order-nav { display: flex; gap: 8px; pointer-events: auto; }
 .order-nav .bar-btn { flex: 1; justify-content: center; font-size: .86rem; padding: 12px 10px; }
+.menu-bar { display: flex; gap: 8px; pointer-events: auto; }
+.menu-bar .bar-btn { flex: 1; justify-content: center; font-size: .82rem; padding: 11px 8px; }
+.status-locked { border-style: dashed; }
 
 .footer-links { margin: 34px 0 0; display: flex; gap: 18px; flex-wrap: wrap; }
 .footer-links a { display: inline-block; padding: 10px 0; }
