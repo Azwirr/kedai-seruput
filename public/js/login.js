@@ -3,7 +3,9 @@
 import { api } from './common.js';
 
 const TEXT = {
-  staff: { title: 'Staff sign in', hint: 'Enter the staff PIN to open the order queue.' },
+  staff: { title: 'Cashier sign in', hint: 'Enter the cashier PIN to handle payments and counter orders.' },
+  cashier: { title: 'Cashier sign in', hint: 'Enter the cashier PIN to handle payments and counter orders.' },
+  kitchen: { title: 'Kitchen sign in', hint: 'Enter the kitchen PIN to see confirmed orders.' },
   owner: { title: 'Owner sign in', hint: 'Enter the owner PIN to open the store overview.' },
 };
 
@@ -33,10 +35,11 @@ export async function signIn(area) {
       try {
         const { role } = await api('/api/auth/login', { method: 'POST', body: { pin: pin.value.trim() } });
         if (!allowed(role)) {
-          error.textContent =
-            area === 'owner'
-              ? 'That is the staff PIN. This page needs the owner PIN.'
-              : 'That is the owner PIN. This page is for staff; the owner page has the Order dashboard.';
+          error.textContent = area === 'owner'
+            ? 'That PIN belongs to another role. This page needs the owner PIN.'
+            : area === 'kitchen'
+              ? 'That PIN belongs to another role. This page needs the kitchen PIN.'
+              : 'That PIN belongs to another role. This page needs the cashier PIN.';
           pin.value = '';
           return;
         }

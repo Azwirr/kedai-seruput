@@ -1,4 +1,4 @@
-// Staff routes (staff login only): the order queue, kitchen progress, payments at the cashier,
+// Cashier and kitchen routes: cashier handles payments/counter orders, kitchen handles paid orders,
 // and orders entered by hand for customers at the counter.
 import * as orders from '../orders.js';
 import { STATUS, CASH } from '../orders.js';
@@ -13,14 +13,14 @@ export function staffRoutes({ store, service, now }) {
     {
       method: 'GET',
       pattern: /^\/api\/staff\/orders$/,
-      area: 'staff',
+      area: 'cashier',
       handler: async () => ({ orders: await service.boardOrders() }),
     },
     {
       // Order entered by staff for a customer at the counter. It joins the same queue as QR orders.
       method: 'POST',
       pattern: /^\/api\/staff\/orders$/,
-      area: 'staff',
+      area: 'cashier',
       status: 201,
       handler: async ({ body }) => {
         const payment = body?.payment ?? 'later';
@@ -52,11 +52,29 @@ export function staffRoutes({ store, service, now }) {
       // Cashier received the money (cash, or a digital payment checked by hand).
       method: 'POST',
       pattern: /^\/api\/staff\/orders\/([\w-]+)\/confirm-payment$/,
-      area: 'staff',
+      area: 'cashier',
       handler: async ({ params }) =>
         service.view(await service.updateOrder(params[0], (d) => orders.markPaid(d, params[0], { now: now(), method: CASH }))),
     },
     {
+      method: 'GET',
+      pattern: /^\/api\/kitchen\/orders$/,
+      area: 'kitchen',
+      handler: async () => ({ orders: await service.boardOrders({ paidOnly: true }) }),
+    },
+    {
+      method: 'POST',
+      pattern: /^\/api\/kitchen\/orders\/([\w-]+)\/status$/,
+      area: 'kitchen',
+      handler: async ({ params, body }) => {
+        const status = body?.status;
+        if (!Object.values(STATUS).includes(status)) throw new DomainError('Unknown status.', 400);
+        return service.view(await service.updateOrder(params[0], (d) => orders.setStatus(d, params[0], status, { now: now() })));
+      },
+    },
+    {
+      // Legacy test/installation endpoint: only the old legacy `staff` session can use it.
+      // Production cashier sessions use the cashier API and cannot change kitchen status.
       method: 'POST',
       pattern: /^\/api\/staff\/orders\/([\w-]+)\/status$/,
       area: 'staff',

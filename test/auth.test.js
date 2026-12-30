@@ -33,7 +33,7 @@ test('each role may use only its own pages, and no session may use neither', () 
   assert.equal(auth.allows(null, 'staff'), false);
 });
 
-test('sessions expire after 12 hours and cannot be edited or signed with another secret', () => {
+test('sessions expire after one month and cannot be edited or signed with another secret', () => {
   const clock = clockAt();
   const auth = createAuth({ pins, secret: 'test', clock });
   const token = auth.issue('staff');
@@ -41,7 +41,7 @@ test('sessions expire after 12 hours and cannot be edited or signed with another
   assert.equal(createAuth({ pins, secret: 'other', clock }).read(token), null);
   assert.equal(auth.read(`${token}x`), null);
   assert.equal(auth.read('garbage'), null);
-  clock.advance(12 * 60 * 60 * 1000 + 1);
+  clock.advance(30 * 24 * 60 * 60 * 1000 + 1);
   assert.equal(auth.read(token), null);
 });
 

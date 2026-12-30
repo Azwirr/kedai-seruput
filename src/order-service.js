@@ -54,11 +54,13 @@ export function createOrderService({ store, paymentProvider, simulatedPayments, 
   }
 
   /** Active orders plus everything placed today, for the staff board. */
-  async function boardOrders() {
+  async function boardOrders({ paidOnly = false } = {}) {
     const day = jakartaDay(now());
     const data = await store.read([{ active: true }, { createdSince: jakartaDayStart(day) }]);
     return data.orders
-      .filter((o) => ACTIVE_STATUSES.includes(o.status) || jakartaDay(new Date(o.createdAt)) === day)
+      .filter((o) => paidOnly
+        ? ACTIVE_STATUSES.includes(o.status) && o.payment.status === 'paid'
+        : ACTIVE_STATUSES.includes(o.status) || jakartaDay(new Date(o.createdAt)) === day)
       .map((o) => viewOrder(data, o));
   }
 

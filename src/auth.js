@@ -2,8 +2,7 @@
 // - Each role has its own PIN. Signing in sets a signed, HttpOnly session cookie, so pages don't ask again
 //   until it expires (12 hours by default) or the person signs out. The app can choose a longer
 //   rolling lifetime for shared staff and owner pages.
-// - Each role has its own pages: staff cannot open owner pages, and the owner cannot open staff pages
-//   (the owner watches the queue read-only on the owner page instead).
+// - Cashier, kitchen and owner have separate permissions.
 // - Changing a PIN signs everyone out: the PINs are part of the key that signs the cookie.
 // - After 5 wrong PINs from one address, logins from it are refused for 5 minutes (PINs are short).
 //   After 30 wrong PINs from anywhere within 15 minutes, all PIN logins pause for 15 minutes, so guessing
@@ -11,9 +10,9 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { DomainError } from './errors.js';
 
-export const ROLES = ['staff', 'owner'];
+export const ROLES = ['staff', 'cashier', 'kitchen', 'owner'];
 const COOKIE = 'ks_session';
-const SESSION_MS = 12 * 60 * 60 * 1000;
+const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_FAILURES = 5;
 const LOCKOUT_MS = 5 * 60 * 1000;
 export const STORE_MAX_FAILURES = 30;
@@ -33,7 +32,7 @@ export function parseCookies(header = '') {
 }
 
 /**
- * pins: { staff, owner } (must differ). secret signs the session cookie; a random one means everyone
+ * pins: { cashier, kitchen, owner } (or legacy { staff, owner }). secret signs the session cookie; a random one means everyone
  * signs in again after a restart. secureCookie: set when the site is served over HTTPS.
  */
 export function createAuth({
@@ -43,12 +42,18 @@ export function createAuth({
   clock = () => Date.now(),
   sessionTtlMs = SESSION_MS,
 }) {
-  if (!pins?.staff || !pins?.owner) throw new Error('Both a staff PIN and an owner PIN are required.');
-  if (pins.staff === pins.owner) throw new Error('The staff PIN and the owner PIN must be different.');
+  const configured = pins?.cashier
+    ? { cashier: pins.cashier, kitchen: pins.kitchen, owner: pins.owner }
+    : { staff: pins?.staff, owner: pins?.owner };
+  if (!configured.owner || (!configured.cashier && !configured.staff) || (configured.cashier && !configured.kitchen)) {
+    throw new Error('Cashier, kitchen and owner PINs are required.');
+  }
+  const pinValues = Object.values(configured);
+  if (new Set(pinValues).size !== pinValues.length) throw new Error('Cashier, kitchen and owner PINs must be different.');
   const failures = new Map(); // address -> { count, first, until }
   const store = { count: 0, first: 0, until: 0 }; // wrong PINs from every address together
 
-  const key = createHmac('sha256', secret).update(`ks-session\0${pins.staff}\0${pins.owner}`).digest();
+  const key = createHmac('sha256', secret).update(`ks-session\0${pinValues.join('\0')}`).digest();
   const sign = (payload) => createHmac('sha256', key).update(payload).digest('base64url');
 
   function issue(role) {
@@ -102,7 +107,9 @@ export function createAuth({
       if (store.until > now) {
         throw new DomainError('Sign-in is paused for a few minutes after many wrong PINs. Anyone already signed in can keep working.', 429);
       }
-      const role = typeof pin === 'string' && pin.length <= 64 ? ROLES.find((r) => safeEqual(pin, pins[r])) : undefined;
+      const role = typeof pin === 'string' && pin.length <= 64
+        ? Object.keys(configured).find((r) => safeEqual(pin, configured[r]))
+        : undefined;
       if (!role) {
         recordFailure(address);
         throw new DomainError('Wrong PIN.', 401);
@@ -119,7 +126,7 @@ export function createAuth({
     logoutCookie: () => cookie('', 0),
     sessionFrom: (req) => read(parseCookies(req.headers.cookie)[COOKIE]),
     /** May this session use an area ('staff' or 'owner')? Each role only its own. */
-    allows: (session, area) => Boolean(session) && session.role === area,
+    allows: (session, area) => Boolean(session) && (session.role === area || (area === 'cashier' && session.role === 'staff')),
     issue,
     read,
   };

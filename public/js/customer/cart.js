@@ -90,6 +90,7 @@ form.addEventListener('submit', async (e) => {
       },
     });
     writeCart([]);
+    localStorage.setItem('ks_last_order_id', order.id);
     location.href = `/order?id=${encodeURIComponent(order.id)}`;
   } catch (err) {
     formError.textContent = err.status ? err.message : 'Cannot reach the cafe right now. Check your connection and try again.';

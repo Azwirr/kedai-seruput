@@ -43,7 +43,7 @@ export async function api(url, { method = 'GET', body, headers = {} } = {}) {
   return data;
 }
 
-/** Remember the scroll position per staff/owner page for refreshes and back/forward navigation. */
+/** Remember the scroll position per back-office page for refreshes and back/forward navigation. */
 export function rememberScrollPosition(area) {
   const keyFor = (pathname) => `ks-scroll:${area}:${pathname}`;
   let pending = null;

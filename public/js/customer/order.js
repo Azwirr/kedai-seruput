@@ -91,7 +91,7 @@ function chosenHtml(o) {
       ? `<p class="notice small">Demo mode: no money is charged.</p>
          <button class="btn leaf block" type="button" id="simulate-pay" style="margin-top:10px">Simulate payment (demo)</button>`
       : '';
-  return `<section class="panel">
+    return `<section class="panel" id="payment-panel">
       <h2>Pay ${rupiah(o.total)} with ${esc(label)}</h2>
       ${body}
       ${demo}
@@ -114,7 +114,7 @@ function chooserHtml(o) {
   const banks = Object.entries(BANK_LABEL)
     .map(([v, l]) => `<option value="${v}"${choice.bank === v ? ' selected' : ''}>${esc(l)}</option>`)
     .join('');
-  return `<section class="section">
+    return `<section class="section" id="payment-panel">
       <h2>How do you want to pay?</h2>
       ${failure}
       <div class="option-list">
@@ -137,7 +137,7 @@ function chooserHtml(o) {
 function paymentHtml(o) {
   const p = o.payment;
   if (p.status === 'paid') {
-    return `<section class="section"><h2>Payment</h2><p class="paid-line" style="margin:0">Paid with ${esc(PAYMENT_LABEL[p.method] || 'cash')}</p></section>`;
+    return `<section class="section" id="payment-panel"><h2>Payment</h2><p class="paid-line" style="margin:0">Paid with ${esc(PAYMENT_LABEL[p.method] || 'cash')}</p></section>`;
   }
   if (o.status === 'cancelled') return '';
   if (p.display && !choice.changing) return chosenHtml(o);
@@ -155,12 +155,13 @@ function placedAt(o) {
 
 function render(o) {
   order = o;
+  localStorage.setItem('ks_last_order_id', o.id);
   const lines = o.items
     .map((i) => `<li><span>${i.qty}× ${esc(i.name)}</span><span>${rupiah(i.lineTotal)}</span></li>`)
     .join('');
   root.innerHTML = `
     ${ticketHtml(o)}
-    <section class="section">
+    <section class="section" id="status-panel">
       <h2>Order status</h2>
       ${trackHtml(o)}
     </section>

@@ -9,19 +9,19 @@ function paymentNote(o) {
   return 'Payment not chosen yet';
 }
 
-function ticket(o, withActions) {
+function ticket(o, withActions, actionMode) {
   const paid = o.payment.status === 'paid';
   const time = new Date(o.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Jakarta' });
   const items = o.items.map((i) => `${i.qty}× ${esc(i.name)}`).join(', ');
   const btn = (label, act, cls, extra = '') =>
     `<button type="button" class="btn small ${cls}" data-act="${act}" data-id="${esc(o.id)}" ${extra}>${label}</button>`;
   const actions = [];
-  if (withActions) {
+  if (withActions && actionMode === 'kitchen') {
     if (o.status === 'received') actions.push(btn('Start preparing', 'status', '', 'data-status="preparing"'));
     if (o.status === 'preparing') actions.push(btn('Ready to serve', 'status', '', 'data-status="ready"'));
-    if (!paid) actions.push(btn('Confirm payment', 'pay', 'leaf'));
     if (o.status === 'ready' && paid) actions.push(btn('Mark served', 'status', 'teal', 'data-status="completed"'));
-    actions.push(btn('Cancel', 'status', 'danger', `data-status="cancelled" data-paid="${paid}"`));
+  } else if (withActions) {
+    if (!paid) actions.push(btn('Confirm payment', 'pay', 'leaf'));
   }
   const where = o.orderType === 'dine_in' ? `Table ${esc(o.tableNumber)}` : 'Take away';
 
@@ -53,12 +53,12 @@ const COLUMNS = [
 ];
 
 /** HTML for the three board columns. actions: show the staff buttons on each card. */
-export function boardHtml(orders, { actions = false } = {}) {
+export function boardHtml(orders, { actions = false, actionMode = 'cashier' } = {}) {
   return COLUMNS.map(([status, cls, label]) => {
     const list = orders.filter((o) => o.status === status).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return `<section class="column ${cls}">
         <h2><span class="dot"></span>${label}<span class="count" aria-label="${list.length} orders">${list.length}</span></h2>
-        <div class="cards">${list.map((o) => ticket(o, actions)).join('') || '<p class="empty">No orders</p>'}</div>
+        <div class="cards">${list.map((o) => ticket(o, actions, actionMode)).join('') || '<p class="empty">No orders</p>'}</div>
       </section>`;
   }).join('');
 }

@@ -10,19 +10,21 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const providerName = process.env.PAYMENT_PROVIDER || 'simulated';
 
-// Separate PINs: staff open /staff (order queue), the owner opens /owner (store monitoring) and /staff.
+// Separate PINs: cashier handles payments/counter orders, kitchen handles paid orders, owner monitors the store.
 const pins = {
-  staff: (process.env.STAFF_PIN || '1234').trim(),
+  cashier: (process.env.CASHIER_PIN || process.env.STAFF_PIN || '123456').trim(),
+  kitchen: (process.env.KITCHEN_PIN || '654321').trim(),
   owner: (process.env.OWNER_PIN || '9999').trim(),
 };
 const MIN_PIN_LENGTH = 6;
 const livePayments = providerName === 'midtrans' && process.env.MIDTRANS_ENV === 'production';
-if (pins.staff === pins.owner) {
-  console.error('Cannot start: STAFF_PIN and OWNER_PIN are the same. Give the owner a different PIN in .env.');
+if (new Set(Object.values(pins)).size !== Object.values(pins).length) {
+  console.error('Cannot start: CASHIER_PIN, KITCHEN_PIN and OWNER_PIN must all be different.');
   process.exit(1);
 }
-for (const [name, role] of [['STAFF_PIN', 'staff'], ['OWNER_PIN', 'owner']]) {
-  const problem = !process.env[name] ? 'is not set (a demo PIN is used)' : pins[role].length < MIN_PIN_LENGTH ? `is shorter than ${MIN_PIN_LENGTH} digits` : null;
+for (const [name, role] of [['CASHIER_PIN', 'cashier'], ['KITCHEN_PIN', 'kitchen'], ['OWNER_PIN', 'owner']]) {
+  const configuredInEnv = name === 'CASHIER_PIN' ? process.env.CASHIER_PIN || process.env.STAFF_PIN : process.env[name];
+  const problem = !configuredInEnv ? 'is not set (a demo PIN is used)' : pins[role].length < MIN_PIN_LENGTH ? `is shorter than ${MIN_PIN_LENGTH} digits` : null;
   if (!problem) continue;
   if (livePayments) {
     console.error(`Cannot start with real payments: ${name} ${problem}. Use ${MIN_PIN_LENGTH} or more digits in .env.`);
@@ -77,6 +79,11 @@ if (providerName === 'midtrans') {
 // Where orders and the menu are kept: MongoDB when MONGODB_URI is set (needed on Vercel, where files do
 // not last), otherwise a JSON file on this computer.
 const mongoUri = (process.env.MONGODB_URI || '').trim();
+if (!mongoUri && process.env.VERCEL) {
+  console.error('WARNING: MONGODB_URI is not set. Vercel cannot save data/db.json between requests,');
+  console.error('  so placing orders, paying and changing the menu will fail.');
+  console.error('  Add MONGODB_URI in the Vercel project (Settings > Environment Variables), then redeploy.');
+}
 const dataFile = process.env.DATA_FILE || path.join(here, 'data', 'db.json');
 const store = mongoUri
   ? createMongoStore({ uri: mongoUri, dbName: process.env.MONGODB_DB || 'kedai_seruput' })

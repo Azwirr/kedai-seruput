@@ -9,7 +9,8 @@ Colours and fonts follow the deck's theme: deep green, mint, orange, Cambria hea
 | Who | Opens | Login | What they can do |
 | --- | --- | --- | --- |
 | **Customer** | Scans the QR code on their table → `/?table=5` | none | See the menu, order, pay (cash or digital), follow their own order and queue number |
-| **Staff** | `/staff` | staff PIN | Order queue (New → Preparing → Ready to serve → complete), confirm payments at the cashier, **add orders by hand** for customers at the counter |
+| **Cashier** | `/staff` or `/cashier` | cashier PIN | Confirm payments and add orders by hand for customers at the counter |
+| **Kitchen** | `/kitchen` | kitchen PIN | See only paid/confirmed orders and move them from New → Preparing → Ready → Served |
 | **Owner** | `/owner` | owner PIN | Store overview (today's sales, live queue, unpaid orders, payment methods, stock alerts), **Order dashboard** (the staff order queue, read-only, live), Sales Report, Inventory (menu, prices, stock), printable table QR codes |
 
 Customer pages never link to the staff or owner pages, and the server refuses staff and owner data
@@ -34,8 +35,9 @@ gets "staff only" on the staff page. Each role has its own page; the owner watch
 | Customer (phone) | Cart & checkout | `/cart` |
 | Customer (phone) | Payment & order status | `/order?id=…` |
 | Cafe screen | Queue board | `/queue` |
-| Staff | Order queue | `/staff/orders` |
-| Staff | New order (counter customer) | `/staff/new` |
+| Cashier | Payments and counter orders | `/staff/orders` or `/cashier/orders` |
+| Cashier | New order (counter customer) | `/staff/new` or `/cashier/new` |
+| Kitchen | Confirmed order queue | `/kitchen/orders` |
 | Owner | Store overview | `/owner/overview` |
 | Owner | Order dashboard (read-only queue) | `/owner/orders` |
 | Owner | Sales report | `/owner/sales` |
@@ -63,7 +65,8 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
-| `STAFF_PIN` | `1234` | PIN for the staff page. Use **6 or more digits**; with `MIDTRANS_ENV=production` the app refuses to start with a shorter or demo PIN. |
+| `CASHIER_PIN` | `123456` | PIN for the cashier page. `STAFF_PIN` remains a backwards-compatible alias. Use **6 or more digits**. |
+| `KITCHEN_PIN` | `654321` | PIN for the kitchen page. Must differ from cashier and owner PINs. Use **6 or more digits**. |
 | `OWNER_PIN` | `9999` | PIN for the owner page. Must differ from the staff PIN. Same 6-digit rule. |
 | `SESSION_SECRET` | random at each start | Signs login cookies. Required on Vercel so all server instances share the same secret; use **32 or more characters**. Make one with `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`. |
 | `PAYMENT_PROVIDER` | `simulated` | `midtrans` for real digital payments, `simulated` for the demo |
@@ -79,8 +82,8 @@ Copy `.env.example` to `.env` and fill it in. `npm start` reads `.env`, which is
 
 ## Logins
 
-- The **PIN decides the role**: the staff PIN signs in as staff, the owner PIN as owner.
-- Signing in sets a signed, HttpOnly, SameSite=Strict cookie. Staff and owner sessions last up to 7 days and renew while the page is actively used; pages don't store the PIN.
+- The **PIN decides the role**: cashier, kitchen and owner each have a separate PIN.
+- Signing in sets a signed, HttpOnly, SameSite=Strict cookie. Cashier, kitchen and owner sessions last up to 1 month and renew while the page is actively used; pages don't store the PIN.
 - **Changing either PIN signs everyone out.** Do this if a PIN leaks or a staff member leaves.
 - After **5 wrong PINs** from one address, logins from it are refused for 5 minutes. After **30 wrong PINs from anywhere** in 15 minutes, all PIN sign-ins pause for 15 minutes (people already signed in keep working).
 - PINs are shared by everyone in a role (no personal accounts). Use HTTPS before real use.
@@ -146,6 +149,12 @@ Vercel does not keep files between requests, so the live site keeps its data in 
    with the sample menu; edit it on the owner's Inventory page.
 4. In the Midtrans dashboard, set the payment notification URL to
    `https://<your-site>/api/payments/midtrans/notification`.
+
+**If every change fails on the live site** — "Something went wrong" when saving the menu or stock, or
+orders cannot be placed or paid — the deployment is probably running without `MONGODB_URI`. Vercel's
+filesystem is read-only, so the JSON file store cannot save anything. Add `MONGODB_URI` (and
+`MONGODB_DB`) in *Settings, Environment Variables* and redeploy. The message "The cafe database is not
+connected" in the page means the same thing.
 
 To use the same cluster from this computer, run `npm run db:connect`: it asks for the database user and
 password (hidden), checks the connection and writes `MONGODB_URI` into `.env`, with `MONGODB_DB=kedai_seruput_dev`

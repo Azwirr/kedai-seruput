@@ -1,10 +1,14 @@
-// Staff page (/staff): the live order queue, and orders entered by hand for customers at the counter.
+// Cashier (/staff or /cashier) and kitchen (/kitchen) pages share this shell but use different APIs/actions.
 import { api, rupiah, esc, imageSrc, PAYMENT_LABEL, showConnectionError, rememberScrollPosition } from '../common.js';
 import { artSvg } from '../customer/art.js';
 import { signIn, signOut, handleAuthError } from '../login.js';
 import { boardHtml, doneText } from '../board.js';
 
 const VIEWS = { orders: 'Order queue', new: 'New order' };
+const roleArea = location.pathname.startsWith('/kitchen') ? 'kitchen' : 'cashier';
+const isKitchen = roleArea === 'kitchen';
+const basePath = isKitchen ? '/kitchen' : (location.pathname.startsWith('/cashier') ? '/cashier' : '/staff');
+const ordersEndpoint = isKitchen ? '/api/kitchen/orders' : '/api/staff/orders';
 const POLL_MS = 5000;
 const $ = (s) => document.querySelector(s);
 const view = $('#view');
@@ -21,7 +25,7 @@ const state = {
   resultTimer: null,
 };
 
-const viewFromPath = () => (location.pathname.split('/')[2] === 'new' ? 'new' : 'orders');
+const viewFromPath = () => (!isKitchen && location.pathname.split('/')[2] === 'new' ? 'new' : 'orders');
 
 function fail(err) {
   if (handleAuthError(err)) return;
@@ -36,8 +40,8 @@ function stopTimers() {
 }
 
 function go(name, push = true) {
-  scrollMemory.save(current ? `/staff/${current}` : location.pathname);
-  if (push && location.pathname !== `/staff/${name}`) history.pushState({}, '', `/staff/${name}`);
+  scrollMemory.save(current ? `${basePath}/${current}` : location.pathname);
+  if (push && location.pathname !== `${basePath}/${name}`) history.pushState({}, '', `${basePath}/${name}`);
   current = name;
   stopTimers();
   state.ordersJson = '';
@@ -54,13 +58,13 @@ function go(name, push = true) {
 
 async function refreshOrders() {
   try {
-    const { orders } = await api('/api/staff/orders');
+    const { orders } = await api(ordersEndpoint);
     if (current !== 'orders') return;
     errorEl.classList.add('hidden');
     const json = JSON.stringify(orders);
     if (json === state.ordersJson) return; // nothing changed: keep the buttons under the cursor
     state.ordersJson = json;
-    $('#kanban').innerHTML = boardHtml(orders, { actions: true });
+    $('#kanban').innerHTML = boardHtml(orders, { actions: true, actionMode: isKitchen ? 'kitchen' : 'cashier' });
     $('#done-today').textContent = doneText(orders);
   } catch (err) {
     fail(err);
@@ -71,7 +75,7 @@ async function renderOrders() {
   view.innerHTML = `
     <div class="page-head">
       <h1>Order queue</h1><span class="muted small" id="done-today"></span>
-      <a class="pill" href="/staff/new" data-view="new">+ New order</a>
+      ${isKitchen ? '' : `<a class="pill" href="${basePath}/new" data-view="new">+ New order</a>`}
     </div>
     <div class="kanban" id="kanban"><p class="muted">Loading…</p></div>`;
   await refreshOrders();
@@ -173,7 +177,7 @@ function showResult(o) {
       <div id="result-payment">${resultPaymentHtml(o)}</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px">
         <button type="button" class="btn" data-act="next">Next customer</button>
-        <a class="btn ghost" href="/staff/orders" data-view="orders">Go to the queue</a>
+        <a class="btn ghost" href="${basePath}/orders" data-view="orders">Go to the queue</a>
       </div>
     </div>`;
   box.dataset.id = o.id;
@@ -299,7 +303,7 @@ view.addEventListener('click', async (e) => {
       t.disabled = true;
       const id = encodeURIComponent(t.dataset.id);
       if (t.dataset.act === 'pay') await api(`/api/staff/orders/${id}/confirm-payment`, { method: 'POST' });
-      else await api(`/api/staff/orders/${id}/status`, { method: 'POST', body: { status: t.dataset.status } });
+      else await api(`${isKitchen ? '/api/kitchen/orders' : '/api/staff/orders'}/${id}/status`, { method: 'POST', body: { status: t.dataset.status } });
       state.ordersJson = '';
       await refreshOrders();
     }
@@ -339,6 +343,12 @@ view.addEventListener('submit', async (e) => {
 
 // ---------------- Start ----------------
 
-await signIn('staff');
+await signIn(roleArea);
 $('#app').classList.remove('hidden');
-go(viewFromPath(), location.pathname === '/staff' || location.pathname === '/staff/');
+document.querySelector('.role-tag').textContent = isKitchen ? 'Kitchen' : 'Cashier';
+document.querySelector('.brand').href = `${basePath}/orders`;
+if (isKitchen) {
+  document.querySelector('nav[aria-label="Staff pages"]').setAttribute('aria-label', 'Kitchen pages');
+  document.querySelector('nav').innerHTML = '<a class="nav" href="/kitchen/orders" data-view="orders">Confirmed orders</a>';
+}
+go(viewFromPath(), location.pathname === basePath || location.pathname === `${basePath}/`);
