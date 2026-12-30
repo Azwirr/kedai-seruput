@@ -186,8 +186,7 @@ function render(o) {
       <ul class="lines">${lines}<li><strong>Total</strong><span class="sum">${rupiah(o.total)}</span></li></ul>
       ${o.note ? `<p class="muted small" style="margin:8px 0 0">Notes: ${esc(o.note)}</p>` : ''}
       <p class="r-foot">Terima kasih, see you again!</p>
-    </section></div>
-    <p class="footer-links"><a href="/">Order more</a><a href="/queue">See the queue board</a></p>`;
+    </section></div>`;
   wasPaid = o.payment.status === 'paid';
 }
 

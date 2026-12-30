@@ -306,10 +306,24 @@ button { font: inherit; touch-action: manipulation; }
   color: var(--green-dark);
 }
 .bar-btn .sum { margin-left: auto; }
-.order-nav { display: flex; gap: 8px; pointer-events: auto; }
-.order-nav .bar-btn { flex: 1; justify-content: center; font-size: .86rem; padding: 12px 10px; }
-.menu-bar { display: flex; gap: 8px; pointer-events: auto; }
-.menu-bar .bar-btn { flex: 1; justify-content: center; font-size: .82rem; padding: 11px 8px; }
+.order-nav,
+.menu-bar { display: flex; gap: 8px; pointer-events: auto; padding: 7px 12px 9px; background: rgba(255, 252, 246, .92); backdrop-filter: blur(8px); }
+.order-nav .bar-btn,
+.menu-bar .shortcut {
+  flex: 0 1 190px;
+  justify-content: center;
+  max-width: none;
+  padding: 8px 12px;
+  border: 1px solid rgba(31, 77, 67, .28);
+  border-radius: 11px;
+  background: var(--paper);
+  color: var(--green-dark);
+  font-size: .78rem;
+  box-shadow: 0 2px 0 rgba(31, 77, 67, .28);
+}
+.order-nav .bar-btn:hover,
+.menu-bar .shortcut:hover { background: var(--mint); color: var(--green-dark); }
+.menu-bar #cart-button { flex: 1; }
 .status-locked { border-style: dashed; }
 
 .footer-links { margin: 34px 0 0; display: flex; gap: 18px; flex-wrap: wrap; }
